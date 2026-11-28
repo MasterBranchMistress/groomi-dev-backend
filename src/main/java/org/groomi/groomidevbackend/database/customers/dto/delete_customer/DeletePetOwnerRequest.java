@@ -1,4 +1,4 @@
-package org.groomi.groomidevbackend.metadata.pet_owners.dto.delete_pet_owner;
+package org.groomi.groomidevbackend.metadata.customers.dto.delete_pet_owner;
 
 import lombok.Getter;
 import lombok.Setter;

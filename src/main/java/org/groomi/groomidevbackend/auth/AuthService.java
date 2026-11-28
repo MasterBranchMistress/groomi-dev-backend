@@ -22,6 +22,7 @@ import org.groomi.groomidevbackend.dashboard.UserDashboardRepository;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.time.Instant;
 import java.util.UUID;
 
 @Service
@@ -50,6 +51,10 @@ public class AuthService {
                 request.getEmail()
 
         );
+        user.setEmailVerified(false);
+        user.setPasswordHash(passwordEncoder.encode(request.getPassword()));
+        user.setPhoneNumber(request.getPhoneNumber());
+        user.setCreatedAt(Instant.now());
         UserDashboard savedUser = userDashboardRepository.save(user);
        String token =  jwtService.generateToken(savedUser, TokenType.VERIFY_ACCOUNT);
        assert token != null;

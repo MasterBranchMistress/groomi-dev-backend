@@ -1,4 +1,4 @@
-package org.groomi.groomidevbackend.metadata.pet_owners.exception_handlers;
+package org.groomi.groomidevbackend.metadata.customers.exception_handlers;
 
 public class PetOwnerDoesNotExistException extends RuntimeException {
     public PetOwnerDoesNotExistException() {

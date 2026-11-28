@@ -1,4 +1,4 @@
-package org.groomi.groomidevbackend.metadata.pet_owners.dto.read_pet_owner;
+package org.groomi.groomidevbackend.database.customers.dto.read_customer;
 
 import lombok.Getter;
 import lombok.Setter;

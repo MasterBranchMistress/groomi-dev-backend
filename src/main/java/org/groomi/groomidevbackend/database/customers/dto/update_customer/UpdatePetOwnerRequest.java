@@ -1,8 +1,8 @@
-package org.groomi.groomidevbackend.metadata.pet_owners.dto.update_pet_owner;
+package org.groomi.groomidevbackend.database.customers.dto.update_customer;
 
 import lombok.Getter;
 import lombok.Setter;
-import org.groomi.groomidevbackend.metadata.pet_owners.PetOwner;
+import org.groomi.groomidevbackend.database.customers.repository.Customer;
 
 import java.util.UUID;
 
@@ -10,7 +10,7 @@ import java.util.UUID;
 @Setter
 public class UpdatePetOwnerRequest {
     UUID ownerId;
-    PetOwner petOwner;
+    Customer customer;
     String groomerToken;
 }
 

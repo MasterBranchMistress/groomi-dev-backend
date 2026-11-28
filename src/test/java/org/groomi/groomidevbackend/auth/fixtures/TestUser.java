@@ -8,7 +8,9 @@ public class TestUser {
         return new UserDashboard(
                 "Jimmie",
                 "Smith",
-                "masterbranchmistress@gmail.com"
+                "masterbranchmistress@gmail.com",
+                "777-777-7777",
+                "fake-pass-hash"
         );
     }
 }

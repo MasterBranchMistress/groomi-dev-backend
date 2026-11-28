@@ -1,17 +1,15 @@
-package org.groomi.groomidevbackend.metadata.pet_owners.dto.create_pet_owner;
+package org.groomi.groomidevbackend.database.customers.dto.create_customer;
 
 import lombok.Getter;
 import lombok.Setter;
 
-import java.util.UUID;
-
 @Getter
 @Setter
-public class CreatePetOwnerRequest {
+public class CreateCustomerRequest {
     String firstName;
     String lastName;
     String email;
     String phoneNumber;
-    String petOwnerPhotoUrl;
+    String photoUrl;
     String groomerToken;
 }
