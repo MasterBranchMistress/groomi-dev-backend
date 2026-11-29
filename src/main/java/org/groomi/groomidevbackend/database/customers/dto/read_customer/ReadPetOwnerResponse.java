@@ -1,9 +1,13 @@
 package org.groomi.groomidevbackend.database.customers.dto.read_customer;
 
-public record ReadPetOwnerResponse(String firstName,
-                                   String lastName,
-                                   String phoneNumber,
-                                   String email,
-                                   String photoUrl
+import java.util.UUID;
+
+public record ReadPetOwnerResponse(
+        UUID id,
+        String firstName,
+        String lastName,
+        String phoneNumber,
+        String email,
+        String photoUrl
 ) {
 }

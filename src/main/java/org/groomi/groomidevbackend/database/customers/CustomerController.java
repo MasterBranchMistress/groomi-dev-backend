@@ -6,6 +6,8 @@ import jakarta.validation.Valid;
 
 import org.groomi.groomidevbackend.database.customers.dto.create_customer.CreateCustomerRequest;
 import org.groomi.groomidevbackend.database.customers.dto.create_customer.CreateCustomerResponse;
+import org.groomi.groomidevbackend.database.customers.dto.read_customer.GetAllCustomersRequest;
+import org.groomi.groomidevbackend.database.customers.dto.read_customer.GetAllCustomersResponse;
 import org.groomi.groomidevbackend.database.customers.dto.read_customer.ReadPetOwnerRequest;
 import org.groomi.groomidevbackend.database.customers.dto.read_customer.ReadPetOwnerResponse;
 import org.groomi.groomidevbackend.database.customers.dto.update_customer.UpdatePetOwnerRequest;
@@ -26,6 +28,15 @@ public class CustomerController {
 
     public CustomerController(CustomerService CustomerService) {
         this.CustomerService = CustomerService;
+    }
+    @PostMapping("/all-customers")
+    public ResponseEntity<ApiResponse<GetAllCustomersResponse>> readAllCustomers(
+            @Valid @RequestBody GetAllCustomersRequest request
+            ){
+        return  ResponseEntity.status(HttpStatus.OK).body(new ApiResponse<>(
+                "All customers retrieved",
+                CustomerService.getCustomerList(request)
+        ));
     }
 
     @PostMapping("/read-customer")
