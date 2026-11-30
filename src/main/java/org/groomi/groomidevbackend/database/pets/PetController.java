@@ -26,7 +26,7 @@ public class PetController {
         this.petService = petService;
     }
 
-    @PostMapping("/")
+    @PostMapping("/read-customer-pets")
     public ResponseEntity<ApiResponse<ReadPetsResponse>> getPetsList(
             @Valid @RequestBody
             ReadPetsRequest request
