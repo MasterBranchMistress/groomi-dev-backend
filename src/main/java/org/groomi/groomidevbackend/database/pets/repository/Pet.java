@@ -41,7 +41,7 @@ public class Pet {
     private PetGender gender;
 
     @Column(name = "date_of_birth")
-    private LocalDate dateOfBirth;
+    private String dateOfBirth;
 
     @Column(name = "weight", precision = 6, scale = 2)
     private BigDecimal weight;

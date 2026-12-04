@@ -157,8 +157,8 @@ public class PetService {
                         pet.getGender(),
                         pet.getDateOfBirth(),
                         pet.getWeight(),
-                        pet.getNotes(),
-                        pet.getPhotoUrl()
+                        pet.getPhotoUrl(),
+                        pet.getNotes()
                 ))
                 .toList();
         return new ReadPetsResponse(petsResponse);

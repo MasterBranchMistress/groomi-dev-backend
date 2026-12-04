@@ -14,11 +14,10 @@ public record ReadPetProfileResponse(
         PetSpecies species,
         String breed,
         PetGender gender,
-        LocalDate dateOfBirth,
+        String dateOfBirth,
         BigDecimal weight,
-        String notes,
-        String photoUrl
-
-) {
+        String photoUrl,
+        String notes
+        ) {
 }
 

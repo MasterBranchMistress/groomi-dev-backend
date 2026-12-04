@@ -18,7 +18,7 @@ public class UpdatePetRequest {
     private PetSpecies species;
     private String breed;
     private PetGender gender;
-    private LocalDate dateOfBirth;
+    private String dateOfBirth;
     private BigDecimal weight;
     private String notes;
     private String photoUrl;
