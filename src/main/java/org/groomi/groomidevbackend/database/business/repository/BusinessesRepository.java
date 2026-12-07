@@ -9,4 +9,5 @@ public interface BusinessesRepository
         extends JpaRepository<Businesses, UUID> {
 
     Optional<Businesses> findFirstByBusinessGroupId(UUID businessGroupId);
+    Optional<Businesses> findByIdAndBusinessGroupId(UUID businessId, UUID businessGroupId);
 }
