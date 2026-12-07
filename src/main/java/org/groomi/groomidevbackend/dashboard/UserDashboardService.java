@@ -40,38 +40,21 @@ public class UserDashboardService {
                 .orElseThrow(AccountDoesNotExistException::new);
 
         var membership = businessMembersRepository.findByUserId(userId);
-
-        if (membership.isEmpty()) {
-            return new LoadUserDashboardResponse(
-                    userDashboardData.getFirstName(),
-                    userDashboardData.getLastName(),
-                    userDashboardData.getEmail(),
-                    null,
-                    null,
-                    null,
-                    null,
-                    null,
-                    true
-            );
-        }
-
+        var userMembership = membership.orElseThrow();
+        var business = businessesRepository.findFirstByBusinessGroupId(userMembership.getBusinessGroupId());
+        var userBusiness =  business.orElseThrow();
         var member = membership.get();
-
         var businessGroup = businessGroupsRepository.findById(
                 member.getBusinessGroupId()
         ).orElseThrow();
-
-        var business = businessesRepository.findFirstByBusinessGroupId(member.getBusinessGroupId())
-                .orElseThrow();
-
         return new LoadUserDashboardResponse(
                 userDashboardData.getFirstName(),
                 userDashboardData.getLastName(),
                 userDashboardData.getEmail(),
                 businessGroup.getId(),
-                business.getId(),
+                userBusiness.getId(),
                 businessGroup.getName(),
-                business.getName(),
+                userBusiness.getName(),
                 member.getUserType(),
                 false
         );
