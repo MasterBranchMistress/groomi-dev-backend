@@ -3,7 +3,7 @@ package org.groomi.groomidevbackend.database.business;
 import lombok.Data;
 import lombok.Getter;
 import lombok.Setter;
-import org.groomi.groomidevbackend.database.business.AppointmentStatus;
+import org.groomi.groomidevbackend.database.appointments.repository.AppointmentStatus;
 
 import java.util.UUID;
 

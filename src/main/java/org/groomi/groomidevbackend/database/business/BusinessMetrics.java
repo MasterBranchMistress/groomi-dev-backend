@@ -1,4 +1,4 @@
-package org.groomi.groomidevbackend.database.dto.business;
+package org.groomi.groomidevbackend.database.business;
 
 import lombok.Data;
 import lombok.Getter;

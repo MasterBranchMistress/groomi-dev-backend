@@ -1,10 +1,11 @@
-package org.groomi.groomidevbackend.database.business;
+package org.groomi.groomidevbackend.database.appointments.repository;
 
 public enum AppointmentStatus {
-    UPCOMING,
+    PENDING,
+    CONFIRMED,
     IN_PROGRESS,
     COMPLETED,
     CANCELLED,
-    DELAYED
+    NO_SHOW
 }
 //enum class AppointmentStatus { UPCOMING, IN_PROGRESS, COMPLETED, CANCELLED, DELAYED}
