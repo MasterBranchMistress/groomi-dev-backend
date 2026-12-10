@@ -1,31 +1,62 @@
 package org.groomi.groomidevbackend.database.appointments;
 
+import jakarta.transaction.Transactional;
 import org.groomi.groomidevbackend.auth.token_generator.JwtService;
+import org.groomi.groomidevbackend.database.appointments.dto.create.CreateAppointmentRequest;
+import org.groomi.groomidevbackend.database.appointments.dto.create.CreateAppointmentResponse;
+import org.groomi.groomidevbackend.database.appointments.dto.delete.DeleteAppointmentRequest;
+import org.groomi.groomidevbackend.database.appointments.dto.delete.DeleteAppointmentResponse;
 import org.groomi.groomidevbackend.database.appointments.dto.read.ReadAppointmentRequest;
 import org.groomi.groomidevbackend.database.appointments.dto.read.ReadAppointmentResponse;
+import org.groomi.groomidevbackend.database.appointments.dto.update.UpdateAppointmentRequest;
+import org.groomi.groomidevbackend.database.appointments.dto.update.UpdateAppointmentResponse;
+import org.groomi.groomidevbackend.database.appointments.repository.Appointment;
 import org.groomi.groomidevbackend.database.appointments.repository.AppointmentRepository;
-import org.groomi.groomidevbackend.database.business.repository.BusinessGroupsRepository;
-import org.groomi.groomidevbackend.database.business.repository.BusinessMembersRepository;
+import org.groomi.groomidevbackend.database.appointments.repository.AppointmentServiceSnapshot;
+import org.groomi.groomidevbackend.database.appointments.repository.AppointmentStatus;
+import org.groomi.groomidevbackend.database.business.repository.*;
+import org.groomi.groomidevbackend.database.customers.repository.Customer;
+import org.groomi.groomidevbackend.database.customers.repository.CustomerRepository;
+import org.groomi.groomidevbackend.database.pets.repository.Pet;
+import org.groomi.groomidevbackend.database.pets.repository.PetRepository;
 import org.groomi.groomidevbackend.database.services.dto.read_service.ReadServiceResponse;
+import org.groomi.groomidevbackend.database.services.repository.GroomingService;
+import org.groomi.groomidevbackend.database.services.repository.ServiceRepository;
 import org.springframework.stereotype.Service;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.stream.Collectors;
 
 @Service
 public class AppointmentService {
 
     private final AppointmentRepository appointmentRepository;
+    private final BusinessesRepository businessesRepository;
     private final BusinessMembersRepository businessMembersRepository;
     private final BusinessGroupsRepository businessGroupsRepository;
+    private final CustomerRepository customerRepository;
+    private final PetRepository petRepository;
+    private final ServiceRepository serviceRepository;
     private final JwtService jwtService;
 
     public AppointmentService(
             AppointmentRepository appointmentRepository,
             BusinessMembersRepository businessMembersRepository,
             BusinessGroupsRepository businessGroupsRepository,
+            BusinessesRepository businessesRepository,
+            CustomerRepository customerRepository,
+            PetRepository petRepository,
+            ServiceRepository serviceRepository,
             JwtService jwtService
     ) {
         this.appointmentRepository = appointmentRepository;
         this.businessMembersRepository = businessMembersRepository;
         this.businessGroupsRepository = businessGroupsRepository;
+        this.businessesRepository = businessesRepository;
+        this.customerRepository = customerRepository;
+        this.petRepository = petRepository;
+        this.serviceRepository = serviceRepository;
         this.jwtService = jwtService;
     }
 
@@ -45,10 +76,10 @@ public class AppointmentService {
                 .orElseThrow(() ->
                         new RuntimeException("Business group not found.")
                 );
-        var appointment =  appointmentRepository.findById(request.getAppointmentId());
-        var response =  appointment.orElseThrow();
+        var appointment = appointmentRepository.findById(request.getAppointmentId());
+        var response = appointment.orElseThrow();
         var appointmentBusinessGroupId = response.getBusiness().getBusinessGroupId();
-        if(!appointmentBusinessGroupId.equals(businessGroup.getId())){
+        if (!appointmentBusinessGroupId.equals(businessGroup.getId())) {
             throw new RuntimeException("This groomer does not belong to the appropriate business group.");
         }
         return new ReadAppointmentResponse(
@@ -59,24 +90,274 @@ public class AppointmentService {
                 response.getPet().getId(),
                 response.getServices()
                         .stream()
-                        .map(service -> new ReadServiceResponse(
-                                service.serviceId(),
-                                service.name(),
-                                service.description(),
-                                service.price(),
-                                service.duration(),
-                                service.isActive(),
-                                service.createdAt(),
-                                service.updatedAt()
-                                ))
-                                .toList(),
+                        .map(appointmentService -> {
+                            var service = appointmentService.getService();
+                            return new ReadServiceResponse(
+                                    service.getId(),
+                                    service.getName(),
+                                    service.getDescription(),
+                                    service.getPrice(),
+                                    service.getDurationMinutes(),
+                                    service.isActive(),
+                                    service.getCreatedAt(),
+                                    service.getUpdatedAt()
+                            );
+                        })
+                        .toList(),
                 response.getAppointmentDate(),
                 response.getEndDate(),
                 response.getNotes(),
                 response.getCancellationReason(),
                 response.getStatus()
+        );
+    }
+
+    @Transactional
+    public DeleteAppointmentResponse deleteAppointment(
+            DeleteAppointmentRequest request
+    ) {
+        var groomerId = jwtService.extractUserId(
+                request.getGroomerToken()
+        );
+
+        var membership = businessMembersRepository
+                .findByUserId(groomerId)
+                .orElseThrow(() ->
+                        new RuntimeException("Business membership not found.")
+                );
+        var userType =  membership.getUserType();
+        if(userType.equals(UserType.EMPLOYEE)){
+            throw new RuntimeException("Employees cannot delete appointments.");
+        }
+        var businessGroup = businessGroupsRepository
+                .findById(membership.getBusinessGroupId())
+                .orElseThrow(() ->
+                        new RuntimeException("Business group not found.")
+                );
+
+        var appointment = appointmentRepository
+                .findById(request.getAppointmentId())
+                .orElseThrow(() ->
+                        new RuntimeException("Appointment not found.")
+                );
+
+        var appointmentBusinessGroupId =
+                appointment.getBusiness().getBusinessGroupId();
+
+        if (!appointmentBusinessGroupId.equals(businessGroup.getId())) {
+            throw new RuntimeException(
+                    "This groomer does not belong to the appropriate business group."
+            );
+        }
+
+        appointmentRepository.delete(appointment);
+
+        return new DeleteAppointmentResponse(
+                "Appointment Deleted Successfully."
+        );
+    }
+
+    @Transactional
+    public UpdateAppointmentResponse updateAppointment(
+            UpdateAppointmentRequest request
+    ) {
+        var groomerId = jwtService.extractUserId(
+                request.getGroomerToken()
+        );
+
+        var membership = businessMembersRepository
+                .findByUserId(groomerId)
+                .orElseThrow(() ->
+                        new RuntimeException("Business membership not found.")
+                );
+
+        var businessGroup = businessGroupsRepository
+                .findById(membership.getBusinessGroupId())
+                .orElseThrow(() ->
+                        new RuntimeException("Business group not found.")
+                );
+
+        var appointment = appointmentRepository
+                .findById(request.getAppointmentId())
+                .orElseThrow(() ->
+                        new RuntimeException("Appointment not found.")
+                );
+
+        if (!appointment.getBusiness().getBusinessGroupId()
+                .equals(businessGroup.getId())) {
+            throw new RuntimeException(
+                    "This groomer does not belong to the appropriate business group."
+            );
+        }
+        if (request.getAppointmentDate() == null ||
+                request.getEndDate() == null ||
+                !request.getAppointmentDate().isBefore(request.getEndDate())) {
+            throw new RuntimeException("Invalid appointment date range.");
+        }
+
+        var customer = customerRepository
+                .findById(request.getCustomerId())
+                .orElseThrow(() ->
+                        new RuntimeException("Customer not found.")
+                );
+
+        var pet = petRepository
+                .findById(request.getPetId())
+                .orElseThrow(() ->
+                        new RuntimeException("Pet not found.")
+                );
+
+        if (!pet.getCustomerId().equals(customer.getId())) {
+            throw new RuntimeException(
+                    "This pet does not belong to the selected customer."
+            );
+        }
+
+        var selectedServices = serviceRepository
+                .findAllByBusinessId(appointment.getBusiness().getId());
+
+        var requestedServiceIds = request.getServiceIds();
+
+        var serviceMap = selectedServices.stream()
+                .collect(Collectors.toMap(
+                        GroomingService::getId,
+                        service -> service
+                ));
+
+        if (requestedServiceIds == null ||
+                requestedServiceIds.isEmpty()) {
+            throw new RuntimeException(
+                    "At least one service must be selected."
+            );
+        }
+
+        if (requestedServiceIds.stream().distinct().count()
+                != requestedServiceIds.size()) {
+            throw new RuntimeException(
+                    "Duplicate services are not allowed."
+            );
+        }
+
+        if (!serviceMap.keySet().containsAll(requestedServiceIds)) {
+            throw new RuntimeException(
+                    "One or more services do not belong to this business."
+            );
+        }
+
+        BusinessMembers assignedGroomer = null;
+
+        if (request.getAssignedGroomerId() != null) {
+            assignedGroomer = businessMembersRepository
+                    .findById(request.getAssignedGroomerId())
+                    .orElseThrow(() ->
+                            new RuntimeException("Assigned groomer not found.")
+                    );
+
+            if (!assignedGroomer.getBusinessGroupId()
+                    .equals(businessGroup.getId())) {
+                throw new RuntimeException(
+                        "Assigned groomer does not belong to this business group."
+                );
+            }
+
+            boolean hasConflict =
+                    appointmentRepository
+                            .existsByAssignedGroomer_IdAndIdNotAndAppointmentDateLessThanAndEndDateGreaterThanAndStatusNotIn(
+                                    assignedGroomer.getId(),
+                                    appointment.getId(),
+                                    request.getEndDate(),
+                                    request.getAppointmentDate(),
+                                    List.of(
+                                            AppointmentStatus.CANCELLED,
+                                            AppointmentStatus.NO_SHOW
+                                    )
+                            );
+
+            if (hasConflict) {
+                throw new RuntimeException(
+                        "This groomer already has an appointment during that time."
                 );
             }
         }
 
+        appointment.setCustomer(customer);
+        appointment.setPet(pet);
+        appointment.setAssignedGroomer(assignedGroomer);
+        appointment.setAppointmentDate(request.getAppointmentDate());
+        appointment.setEndDate(request.getEndDate());
+        appointment.setNotes(request.getNotes());
+        appointment.setCancellationReason(
+                request.getCancellationReason()
+        );
+        appointment.setStatus(request.getAppointmentStatus());
 
+        appointment.getServices().clear();
+
+        requestedServiceIds.forEach(serviceId -> {
+            var service = serviceMap.get(serviceId);
+
+            var snapshot = new AppointmentServiceSnapshot();
+            snapshot.setAppointment(appointment);
+            snapshot.setService(service);
+            snapshot.setPrice(service.getPrice());
+            snapshot.setDurationMinutes(service.getDurationMinutes());
+
+            appointment.getServices().add(snapshot);
+        });
+
+        appointmentRepository.save(appointment);
+
+        return new UpdateAppointmentResponse(
+                "Appointment Updated Successfully."
+        );
+    }
+    @Transactional
+    public CreateAppointmentResponse createAppointment(
+            CreateAppointmentRequest request
+    ) {
+        var groomerId = jwtService.extractUserId(
+                request.getGroomerToken()
+        );
+        var membership = businessMembersRepository
+                .findByUserId(groomerId)
+                .orElseThrow(() ->
+                        new RuntimeException("Business membership not found.")
+                );
+        var businessGroup = businessGroupsRepository
+                .findById(membership.getBusinessGroupId())
+                .orElseThrow(() ->
+                        new RuntimeException("Business group not found.")
+                );
+        Optional<Businesses> business = businessesRepository.findById(request.getBusinessId());
+        Optional<Customer> customer = customerRepository.findById(request.getCustomerId());
+        Optional<Pet> pet = petRepository.findById(request.getPetId());
+        var appointment = new Appointment();
+        appointment.setBusiness(business.orElseThrow());
+        appointment.setCustomer(customer.orElseThrow());
+        appointment.setPet(pet.orElseThrow());
+        appointment.setAssignedGroomer(membership);
+        appointment.setNotes(request.getNotes());
+        appointment.setAppointmentDate(request.getAppointmentDate());
+        appointment.setEndDate(request.getEndDate());
+        appointment.setStatus(AppointmentStatus.PENDING);
+        appointment.setServices(
+                request.getServiceIds().stream()
+                        .map(serviceId -> {
+                            var service = serviceRepository.findById(serviceId)
+                                    .orElseThrow(() ->
+                                            new RuntimeException("Service not found.")
+                                    );
+
+                            var appointmentService = new AppointmentServiceSnapshot();
+                            appointmentService.setAppointment(appointment);
+                            appointmentService.setService(service);
+                            appointmentService.setPrice(service.getPrice());
+                            appointmentService.setDurationMinutes(service.getDurationMinutes());
+                            return appointmentService;
+                        })
+                        .toList()
+        );
+        appointmentRepository.save(appointment);
+        return new CreateAppointmentResponse("Appointment Saved Successfully.");
+    }
+}

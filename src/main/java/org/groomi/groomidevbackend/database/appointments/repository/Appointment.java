@@ -7,7 +7,6 @@ import org.groomi.groomidevbackend.database.business.repository.BusinessMembers;
 import org.groomi.groomidevbackend.database.business.repository.Businesses;
 import org.groomi.groomidevbackend.database.customers.repository.Customer;
 import org.groomi.groomidevbackend.database.pets.repository.Pet;
-import org.groomi.groomidevbackend.database.services.dto.read_service.ReadServiceResponse;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
@@ -47,7 +46,7 @@ public class Appointment {
             cascade = CascadeType.ALL,
             orphanRemoval = true
     )
-    private List<ReadServiceResponse> services = new ArrayList<>();
+    private List<AppointmentServiceSnapshot> services = new ArrayList<>();
 
     @Column(name = "appointment_date", nullable = false)
     private LocalDateTime appointmentDate;

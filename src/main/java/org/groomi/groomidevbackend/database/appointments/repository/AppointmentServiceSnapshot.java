@@ -12,7 +12,7 @@ import java.util.UUID;
 @Setter
 @Entity
 @Table(name = "appointment_services")
-public class AppointmentService {
+public class AppointmentServiceSnapshot {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)

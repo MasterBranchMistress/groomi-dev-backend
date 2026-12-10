@@ -20,7 +20,7 @@ public class AppointmentServicePhoto {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "appointment_service_id", nullable = false)
-    private AppointmentService appointmentService;
+    private AppointmentServiceSnapshot appointmentServiceSnapshot;
 
     @Column(name = "photo_url", nullable = false, length = 1000)
     private String photoUrl;

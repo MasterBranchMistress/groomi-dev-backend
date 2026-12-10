@@ -1,15 +1,21 @@
 package org.groomi.groomidevbackend.database.appointments;
 
 import jakarta.validation.Valid;
+import org.groomi.groomidevbackend.database.appointments.dto.create.CreateAppointmentRequest;
+import org.groomi.groomidevbackend.database.appointments.dto.create.CreateAppointmentResponse;
+import org.groomi.groomidevbackend.database.appointments.dto.delete.DeleteAppointmentRequest;
+import org.groomi.groomidevbackend.database.appointments.dto.delete.DeleteAppointmentResponse;
 import org.groomi.groomidevbackend.database.appointments.dto.read.ReadAppointmentRequest;
 import org.groomi.groomidevbackend.database.appointments.dto.read.ReadAppointmentResponse;
+import org.groomi.groomidevbackend.database.appointments.dto.update.UpdateAppointmentRequest;
+import org.groomi.groomidevbackend.database.appointments.dto.update.UpdateAppointmentResponse;
 import org.groomi.groomidevbackend.shared_packages.api_response.ApiResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/apppointments")
+@RequestMapping("/appointments")
 public class AppointmentController {
 
     private final AppointmentService appointmentService;
@@ -28,6 +34,44 @@ public class AppointmentController {
                 .body(new ApiResponse<>(
                         "Retrieved Appointment Successfully.",
                         appointmentService.readAppointment(request)
+                ));
+    }
+
+    @PostMapping("/create-appointment")
+    public ResponseEntity<ApiResponse<CreateAppointmentResponse>> createAppointment(
+            @Valid @RequestBody
+            CreateAppointmentRequest request
+    ) {
+        return ResponseEntity
+                .status(HttpStatus.OK)
+                .body(new ApiResponse<>(
+                        "Created Appointment Successfully.",
+                        appointmentService.createAppointment(request)
+                ));
+    }
+
+    @PostMapping("/delete-appointment")
+    public ResponseEntity<ApiResponse<DeleteAppointmentResponse>> createAppointment(
+            @Valid @RequestBody
+            DeleteAppointmentRequest request
+    ) {
+        return ResponseEntity
+                .status(HttpStatus.OK)
+                .body(new ApiResponse<>(
+                        "Deleted Appointment Successfully.",
+                        appointmentService.deleteAppointment(request)
+                ));
+    }
+    @PostMapping("/update-appointment")
+    public ResponseEntity<ApiResponse<UpdateAppointmentResponse>> updateAppointment(
+            @Valid @RequestBody
+            UpdateAppointmentRequest request
+    ) {
+        return ResponseEntity
+                .status(HttpStatus.OK)
+                .body(new ApiResponse<>(
+                        "Updated Appointment Successfully.",
+                        appointmentService.updateAppointment(request)
                 ));
     }
 }
