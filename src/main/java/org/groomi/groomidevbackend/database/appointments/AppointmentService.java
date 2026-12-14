@@ -2,6 +2,7 @@ package org.groomi.groomidevbackend.database.appointments;
 
 import jakarta.transaction.Transactional;
 import org.groomi.groomidevbackend.auth.token_generator.JwtService;
+import org.groomi.groomidevbackend.dashboard.UserDashboardRepository;
 import org.groomi.groomidevbackend.database.appointments.dto.create.CreateAppointmentRequest;
 import org.groomi.groomidevbackend.database.appointments.dto.create.CreateAppointmentResponse;
 import org.groomi.groomidevbackend.database.appointments.dto.delete.DeleteAppointmentRequest;
@@ -21,7 +22,6 @@ import org.groomi.groomidevbackend.database.customers.repository.Customer;
 import org.groomi.groomidevbackend.database.customers.repository.CustomerRepository;
 import org.groomi.groomidevbackend.database.pets.repository.Pet;
 import org.groomi.groomidevbackend.database.pets.repository.PetRepository;
-import org.groomi.groomidevbackend.database.services.dto.read_service.ReadAllServicesResponse;
 import org.groomi.groomidevbackend.database.services.dto.read_service.ReadServiceResponse;
 import org.groomi.groomidevbackend.database.services.repository.GroomingService;
 import org.groomi.groomidevbackend.database.services.repository.ServiceRepository;
@@ -41,6 +41,7 @@ public class AppointmentService {
     private final CustomerRepository customerRepository;
     private final PetRepository petRepository;
     private final ServiceRepository serviceRepository;
+    private final UserDashboardRepository userDashboardRepository;
     private final JwtService jwtService;
 
     public AppointmentService(
@@ -51,6 +52,7 @@ public class AppointmentService {
             CustomerRepository customerRepository,
             PetRepository petRepository,
             ServiceRepository serviceRepository,
+            UserDashboardRepository userDashboardRepository,
             JwtService jwtService
     ) {
         this.appointmentRepository = appointmentRepository;
@@ -60,6 +62,7 @@ public class AppointmentService {
         this.customerRepository = customerRepository;
         this.petRepository = petRepository;
         this.serviceRepository = serviceRepository;
+        this.userDashboardRepository =  userDashboardRepository;
         this.jwtService = jwtService;
     }
 
@@ -101,17 +104,22 @@ public class AppointmentService {
                 : appointmentRepository.findAllByBusinessId(
                 business.getId()
         );
+        var user = userDashboardRepository.findById(membership.getUserId()) .orElseThrow(() -> new RuntimeException("User not found"));
+        var groomerName = user.getFirstName() + " " + user.getLastName();
+
+
 
         return new ReadAllAppointmentsResponse(
                 appointments.stream()
                         .map(appointment -> new ReadAppointmentResponse(
                                 appointment.getId(),
-                                appointment.getBusiness().getId(),
+                                appointment.getBusiness(),
                                 appointment.getAssignedGroomer() != null
-                                        ? appointment.getAssignedGroomer().getId()
+                                        ? appointment.getAssignedGroomer().getUserId()
                                         : null,
-                                appointment.getCustomer().getId(),
-                                appointment.getPet().getId(),
+                                groomerName,
+                                appointment.getCustomer(),
+                                appointment.getPet(),
 
                                 appointment.getServices().stream()
                                         .map(service -> new ReadServiceResponse(
@@ -152,6 +160,8 @@ public class AppointmentService {
                 .orElseThrow(() ->
                         new RuntimeException("Business group not found.")
                 );
+        var user = userDashboardRepository.findById(membership.getUserId()) .orElseThrow(() -> new RuntimeException("User not found"));
+        var groomerName = user.getFirstName() + " " + user.getLastName();
         var appointment = appointmentRepository.findById(request.getAppointmentId());
         var response = appointment.orElseThrow();
         var appointmentBusinessGroupId = response.getBusiness().getBusinessGroupId();
@@ -160,10 +170,11 @@ public class AppointmentService {
         }
         return new ReadAppointmentResponse(
                 response.getId(),
-                response.getBusiness().getId(),
-                response.getAssignedGroomer().getId(),
-                response.getCustomer().getId(),
-                response.getPet().getId(),
+                response.getBusiness(),
+                response.getAssignedGroomer().getUserId(),
+                groomerName,
+                response.getCustomer(),
+                response.getPet(),
                 response.getServices()
                         .stream()
                         .map(appointmentService -> {
