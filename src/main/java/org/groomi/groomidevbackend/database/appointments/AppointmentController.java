@@ -5,6 +5,8 @@ import org.groomi.groomidevbackend.database.appointments.dto.create.CreateAppoin
 import org.groomi.groomidevbackend.database.appointments.dto.create.CreateAppointmentResponse;
 import org.groomi.groomidevbackend.database.appointments.dto.delete.DeleteAppointmentRequest;
 import org.groomi.groomidevbackend.database.appointments.dto.delete.DeleteAppointmentResponse;
+import org.groomi.groomidevbackend.database.appointments.dto.read.ReadAllAppointmentsRequest;
+import org.groomi.groomidevbackend.database.appointments.dto.read.ReadAllAppointmentsResponse;
 import org.groomi.groomidevbackend.database.appointments.dto.read.ReadAppointmentRequest;
 import org.groomi.groomidevbackend.database.appointments.dto.read.ReadAppointmentResponse;
 import org.groomi.groomidevbackend.database.appointments.dto.update.UpdateAppointmentRequest;
@@ -14,6 +16,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/appointments")
 public class AppointmentController {
@@ -22,6 +26,18 @@ public class AppointmentController {
 
     public AppointmentController(AppointmentService appointmentService) {
         this.appointmentService = appointmentService;
+    }
+    @PostMapping("/read-all-appointments")
+    public ResponseEntity<ApiResponse<ReadAllAppointmentsResponse>> readAllAppointments(
+            @Valid @RequestBody
+            ReadAllAppointmentsRequest request
+    ){
+        return ResponseEntity
+                .status(HttpStatus.OK)
+                .body(new ApiResponse<>(
+                        "Retrieved all appointments",
+                        appointmentService.readAllAppointments(request)
+                ));
     }
 
     @PostMapping("/read-appointment")

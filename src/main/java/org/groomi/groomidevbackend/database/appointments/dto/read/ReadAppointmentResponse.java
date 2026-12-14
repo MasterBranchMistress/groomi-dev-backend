@@ -10,7 +10,7 @@ import java.util.UUID;
 
 public record ReadAppointmentResponse(
         UUID id,
-        Businesses business,
+        UUID business,
         UUID assignedGroomer,
         UUID customerId,
         UUID petId,
