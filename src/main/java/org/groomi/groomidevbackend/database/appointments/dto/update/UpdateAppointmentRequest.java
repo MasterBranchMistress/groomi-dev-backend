@@ -16,8 +16,8 @@ public class UpdateAppointmentRequest {
     private UUID petId;
     private UUID assignedGroomerId;
     private List<UUID> serviceIds;
-    private LocalDateTime appointmentDate;
-    private LocalDateTime endDate;
+    private String appointmentDate;
+    private String endDate;
     private String notes;
     private String cancellationReason;
     private AppointmentStatus appointmentStatus;

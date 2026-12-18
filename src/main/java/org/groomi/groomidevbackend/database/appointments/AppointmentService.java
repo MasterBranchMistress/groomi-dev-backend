@@ -27,6 +27,7 @@ import org.groomi.groomidevbackend.database.services.repository.GroomingService;
 import org.groomi.groomidevbackend.database.services.repository.ServiceRepository;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -278,7 +279,7 @@ public class AppointmentService {
         }
         if (request.getAppointmentDate() == null ||
                 request.getEndDate() == null ||
-                !request.getAppointmentDate().isBefore(request.getEndDate())) {
+                !LocalDateTime.parse(request.getAppointmentDate()).isBefore(LocalDateTime.parse(request.getEndDate()))) {
             throw new RuntimeException("Invalid appointment date range.");
         }
 
@@ -352,8 +353,8 @@ public class AppointmentService {
                             .existsByAssignedGroomer_IdAndIdNotAndAppointmentDateLessThanAndEndDateGreaterThanAndStatusNotIn(
                                     assignedGroomer.getId(),
                                     appointment.getId(),
-                                    request.getEndDate(),
-                                    request.getAppointmentDate(),
+                                    LocalDateTime.parse(request.getEndDate()),
+                                    LocalDateTime.parse(request.getAppointmentDate()),
                                     List.of(
                                             AppointmentStatus.CANCELLED,
                                             AppointmentStatus.NO_SHOW

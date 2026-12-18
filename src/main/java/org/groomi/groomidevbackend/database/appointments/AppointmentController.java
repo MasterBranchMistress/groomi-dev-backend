@@ -55,15 +55,22 @@ public class AppointmentController {
 
     @PostMapping("/create-appointment")
     public ResponseEntity<ApiResponse<CreateAppointmentResponse>> createAppointment(
-            @Valid @RequestBody
-            CreateAppointmentRequest request
+            @Valid @RequestBody CreateAppointmentRequest request
     ) {
-        return ResponseEntity
-                .status(HttpStatus.OK)
-                .body(new ApiResponse<>(
-                        "Created Appointment Successfully.",
-                        appointmentService.createAppointment(request)
-                ));
+        try {
+            var response = appointmentService.createAppointment(request);
+
+            return ResponseEntity
+                    .status(HttpStatus.OK)
+                    .body(new ApiResponse<>(
+                            "Created Appointment Successfully.",
+                            response
+                    ));
+
+        } catch (Exception error) {
+            error.printStackTrace();
+            throw error;
+        }
     }
 
     @PostMapping("/delete-appointment")

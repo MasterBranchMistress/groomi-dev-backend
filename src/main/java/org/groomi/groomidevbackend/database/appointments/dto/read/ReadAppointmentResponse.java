@@ -19,8 +19,8 @@ public record ReadAppointmentResponse(
         Customer customer,
         Pet pet,
         List<ReadServiceResponse> serviceIds,
-        LocalDateTime appointmentDate,
-        LocalDateTime endDate,
+        String appointmentDate,
+        String endDate,
         String notes,
         String cancellationReason,
         AppointmentStatus appointmentStatus
