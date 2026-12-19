@@ -26,10 +26,13 @@ public class BusinessMembers {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
+    @Column(name="email")
+    private String email;
+
     @Column(name = "business_group_id", nullable = false)
     private UUID businessGroupId;
 
-    @Column(name = "user_id", nullable = false)
+    @Column(name = "user_id")
     private UUID userId;
 
     @Enumerated(EnumType.STRING)

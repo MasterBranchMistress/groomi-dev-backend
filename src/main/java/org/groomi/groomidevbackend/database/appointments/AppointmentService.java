@@ -63,7 +63,7 @@ public class AppointmentService {
         this.customerRepository = customerRepository;
         this.petRepository = petRepository;
         this.serviceRepository = serviceRepository;
-        this.userDashboardRepository =  userDashboardRepository;
+        this.userDashboardRepository = userDashboardRepository;
         this.jwtService = jwtService;
     }
 
@@ -105,42 +105,38 @@ public class AppointmentService {
                 : appointmentRepository.findAllByBusinessId(
                 business.getId()
         );
-        var user = userDashboardRepository.findById(membership.getUserId()) .orElseThrow(() -> new RuntimeException("User not found"));
-        var groomerName = user.getFirstName() + " " + user.getLastName();
-
-
-
         return new ReadAllAppointmentsResponse(
                 appointments.stream()
-                        .map(appointment -> new ReadAppointmentResponse(
-                                appointment.getId(),
-                                appointment.getBusiness(),
-                                appointment.getAssignedGroomer() != null
-                                        ? appointment.getAssignedGroomer().getUserId()
-                                        : null,
-                                groomerName,
-                                appointment.getCustomer(),
-                                appointment.getPet(),
+                        .map(appointment -> {
+                            var groomer = appointment.getAssignedGroomer();
+                            return new ReadAppointmentResponse(
+                                    appointment.getId(),
+                                    appointment.getBusiness(),
+                                    groomer != null ? groomer.getUserId() : null,
+                                    groomer != null ? groomer.getEmail() : "Unassigned",
+                                    appointment.getCustomer(),
+                                    appointment.getPet(),
 
-                                appointment.getServices().stream()
-                                        .map(service -> new ReadServiceResponse(
-                                                service.getService().getId(),
-                                                service.getService().getName(),
-                                                service.getService().getDescription(),
-                                                service.getPrice(),
-                                                service.getDurationMinutes(),
-                                                service.getService().isActive(),
-                                                service.getAppointment().getCreatedAt(),
-                                                service.getAppointment().getUpdatedAt()
-                                        ))
-                                        .toList(),
+                                    appointment.getServices().stream()
+                                            .map(service -> new ReadServiceResponse(
+                                                    service.getService().getId(),
+                                                    service.getService().getName(),
+                                                    service.getService().getDescription(),
+                                                    service.getPrice(),
+                                                    service.getDurationMinutes(),
+                                                    service.getService().isActive(),
+                                                    service.getAppointment().getCreatedAt(),
+                                                    service.getAppointment().getUpdatedAt()
+                                            ))
+                                            .toList(),
 
-                                appointment.getAppointmentDate(),
-                                appointment.getEndDate(),
-                                appointment.getNotes(),
-                                appointment.getCancellationReason(),
-                                appointment.getStatus()
-                        ))
+                                    appointment.getAppointmentDate(),
+                                    appointment.getEndDate(),
+                                    appointment.getNotes(),
+                                    appointment.getCancellationReason(),
+                                    appointment.getStatus()
+                            );
+                        })
                         .toList()
         );
     }
@@ -156,15 +152,16 @@ public class AppointmentService {
                 .orElseThrow(() ->
                         new RuntimeException("Business membership not found.")
                 );
+
+
         var businessGroup = businessGroupsRepository
                 .findById(membership.getBusinessGroupId())
                 .orElseThrow(() ->
                         new RuntimeException("Business group not found.")
                 );
-        var user = userDashboardRepository.findById(membership.getUserId()) .orElseThrow(() -> new RuntimeException("User not found"));
-        var groomerName = user.getFirstName() + " " + user.getLastName();
         var appointment = appointmentRepository.findById(request.getAppointmentId());
         var response = appointment.orElseThrow();
+        var assignedGroomer = response.getAssignedGroomer();
         var appointmentBusinessGroupId = response.getBusiness().getBusinessGroupId();
         if (!appointmentBusinessGroupId.equals(businessGroup.getId())) {
             throw new RuntimeException("This groomer does not belong to the appropriate business group.");
@@ -172,8 +169,8 @@ public class AppointmentService {
         return new ReadAppointmentResponse(
                 response.getId(),
                 response.getBusiness(),
-                response.getAssignedGroomer().getUserId(),
-                groomerName,
+                assignedGroomer != null ? assignedGroomer.getUserId() : null,
+                assignedGroomer != null ? assignedGroomer.getEmail() : null,
                 response.getCustomer(),
                 response.getPet(),
                 response.getServices()
@@ -213,8 +210,8 @@ public class AppointmentService {
                 .orElseThrow(() ->
                         new RuntimeException("Business membership not found.")
                 );
-        var userType =  membership.getUserType();
-        if(userType.equals(UserType.EMPLOYEE)){
+        var userType = membership.getUserType();
+        if (userType.equals(UserType.EMPLOYEE)) {
             throw new RuntimeException("Employees cannot delete appointments.");
         }
         var businessGroup = businessGroupsRepository
@@ -399,6 +396,7 @@ public class AppointmentService {
                 "Appointment Updated Successfully."
         );
     }
+
     @Transactional
     public CreateAppointmentResponse createAppointment(
             CreateAppointmentRequest request
@@ -407,7 +405,7 @@ public class AppointmentService {
                 request.getGroomerToken()
         );
         var membership = businessMembersRepository
-                .findByUserId(groomerId)
+                .findByUserId(request.getAssignedGroomerId())
                 .orElseThrow(() ->
                         new RuntimeException("Business membership not found.")
                 );

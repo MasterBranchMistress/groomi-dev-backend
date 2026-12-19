@@ -1,6 +1,7 @@
 package org.groomi.groomidevbackend.database.appointments.dto.read;
 
 import org.groomi.groomidevbackend.database.appointments.repository.AppointmentStatus;
+import org.groomi.groomidevbackend.database.business.repository.BusinessMembers;
 import org.groomi.groomidevbackend.database.business.repository.Businesses;
 import org.groomi.groomidevbackend.database.customers.repository.Customer;
 import org.groomi.groomidevbackend.database.pets.repository.Pet;
