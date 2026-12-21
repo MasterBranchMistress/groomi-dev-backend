@@ -333,7 +333,7 @@ public class AppointmentService {
 
         if (request.getAssignedGroomerId() != null) {
             assignedGroomer = businessMembersRepository
-                    .findById(request.getAssignedGroomerId())
+                    .findByUserId(request.getAssignedGroomerId())
                     .orElseThrow(() ->
                             new RuntimeException("Assigned groomer not found.")
                     );
@@ -345,24 +345,24 @@ public class AppointmentService {
                 );
             }
 
-            boolean hasConflict =
-                    appointmentRepository
-                            .existsByAssignedGroomer_IdAndIdNotAndAppointmentDateLessThanAndEndDateGreaterThanAndStatusNotIn(
-                                    assignedGroomer.getId(),
-                                    appointment.getId(),
-                                    LocalDateTime.parse(request.getEndDate()),
-                                    LocalDateTime.parse(request.getAppointmentDate()),
-                                    List.of(
-                                            AppointmentStatus.CANCELLED,
-                                            AppointmentStatus.NO_SHOW
-                                    )
-                            );
+//            boolean hasConflict =
+//                    appointmentRepository
+//                            .existsByAssignedGroomer_IdAndIdNotAndAppointmentDateLessThanAndEndDateGreaterThanAndStatusNotIn(
+//                                    assignedGroomer.getId(),
+//                                    appointment.getId(),
+//                                    LocalDateTime.parse(request.getEndDate()),
+//                                    LocalDateTime.parse(request.getAppointmentDate()),
+//                                    List.of(
+//                                            AppointmentStatus.CANCELLED,
+//                                            AppointmentStatus.NO_SHOW
+//                                    )
+//                            );
 
-            if (hasConflict) {
-                throw new RuntimeException(
-                        "This groomer already has an appointment during that time."
-                );
-            }
+//            if (hasConflict) {
+//                throw new RuntimeException(
+//                        "This groomer already has an appointment during that time."
+//                );
+//            }
         }
 
         appointment.setCustomer(customer);
