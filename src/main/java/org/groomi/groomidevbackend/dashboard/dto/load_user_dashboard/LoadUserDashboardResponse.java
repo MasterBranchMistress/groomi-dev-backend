@@ -8,7 +8,6 @@ public record LoadUserDashboardResponse(
         String firstName,
         String lastName,
         String email,
-
         UUID businessGroupId,
         UUID businessId,
         String businessGroupName,

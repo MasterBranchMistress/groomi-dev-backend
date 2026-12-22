@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 import org.groomi.groomidevbackend.auth.auth_providers.AuthProvider;
+import org.groomi.groomidevbackend.database.business.repository.UserType;
 
 import java.time.Instant;
 import java.util.UUID;
@@ -27,6 +28,9 @@ public class UserDashboard {
 
     @Column(nullable = false)
     private String lastName;
+
+    @Column
+    private String photoUrl;
 
     @Column(nullable = false)
     private String phoneNumber;
@@ -58,11 +62,13 @@ public class UserDashboard {
     public UserDashboard(
             String firstName,
             String lastName,
-            String email
+            String email,
+            String photoUrl
     ) {
         this.firstName = firstName;
         this.lastName = lastName;
         this.email = email;
+        this.photoUrl =  photoUrl;
     }
 
 

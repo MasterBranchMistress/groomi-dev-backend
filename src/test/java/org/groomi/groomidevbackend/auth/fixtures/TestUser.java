@@ -9,8 +9,7 @@ public class TestUser {
                 "Jimmie",
                 "Smith",
                 "masterbranchmistress@gmail.com",
-                "777-777-7777",
-                "fake-pass-hash"
+                ""
         );
     }
 }

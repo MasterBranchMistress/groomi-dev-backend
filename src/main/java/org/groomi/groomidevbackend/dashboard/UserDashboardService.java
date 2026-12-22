@@ -40,23 +40,41 @@ public class UserDashboardService {
                 .orElseThrow(AccountDoesNotExistException::new);
 
         var membership = businessMembersRepository.findByUserId(userId);
-        var userMembership = membership.orElseThrow();
-        var business = businessesRepository.findFirstByBusinessGroupId(userMembership.getBusinessGroupId());
-        var userBusiness =  business.orElseThrow();
+
+        if (membership.isEmpty()) {
+            return new LoadUserDashboardResponse(
+                    userDashboardData.getFirstName(),
+                    userDashboardData.getLastName(),
+                    userDashboardData.getEmail(),
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    false //TODO: Implement a one time onboarding sequence
+            );
+        }
+
         var member = membership.get();
-        var businessGroup = businessGroupsRepository.findById(
-                member.getBusinessGroupId()
-        ).orElseThrow();
+
+        var business = businessesRepository
+                .findFirstByBusinessGroupId(member.getBusinessGroupId())
+                .orElseThrow();
+
+        var businessGroup = businessGroupsRepository
+                .findById(member.getBusinessGroupId())
+                .orElseThrow();
+
         return new LoadUserDashboardResponse(
                 userDashboardData.getFirstName(),
                 userDashboardData.getLastName(),
                 userDashboardData.getEmail(),
                 businessGroup.getId(),
-                userBusiness.getId(),
+                business.getId(),
                 businessGroup.getName(),
-                userBusiness.getName(),
+                business.getName(),
                 member.getUserType(),
-                false
+                userDashboardData.getEmailVerified()
         );
     }
 }

@@ -22,7 +22,10 @@ public class BusinessService {
 
 
     public BusinessService(
-            BusinessMembersRepository businessMembersRepository, BusinessGroupsRepository businessGroupsRepository, UserDashboardRepository userDashboardRepository, BusinessesRepository businessesRepository,
+            BusinessMembersRepository businessMembersRepository,
+            BusinessGroupsRepository businessGroupsRepository,
+            UserDashboardRepository userDashboardRepository,
+            BusinessesRepository businessesRepository,
             JwtService jwtService
     ) {
         this.businessMembersRepository = businessMembersRepository;

@@ -48,9 +48,11 @@ public class AuthService {
         UserDashboard user = new UserDashboard(
                 request.getFirstName(),
                 request.getLastName(),
-                request.getEmail()
+                request.getEmail(),
+                request.getPhotoUrl()
 
         );
+        user.setPhotoUrl(request.getPhotoUrl());
         user.setEmailVerified(false);
         user.setPasswordHash(passwordEncoder.encode(request.getPassword()));
         user.setPhoneNumber(request.getPhoneNumber());
