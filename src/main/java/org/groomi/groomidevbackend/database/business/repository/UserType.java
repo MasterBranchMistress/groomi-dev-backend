@@ -4,5 +4,5 @@ public enum UserType {
     OWNER,
     MANAGER,
     EMPLOYEE,
-    CUSTOMER
+    NEEDS_ONBOARDING
 }

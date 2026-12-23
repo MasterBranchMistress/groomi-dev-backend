@@ -16,6 +16,7 @@ public class RegisterRequest {
     private String firstName;
     private String lastName;
     private String photoUrl;
+    private UserType userType;
     @Pattern(
             regexp = "^\\+?[0-9\\s\\-()]{10,20}$",
             message = "Invalid Phone Number."

@@ -1,5 +1,6 @@
 package org.groomi.groomidevbackend.dashboard.dto.load_user_dashboard;
 
+import org.groomi.groomidevbackend.dashboard.enums.DashboardType;
 import org.groomi.groomidevbackend.database.business.repository.UserType;
 
 import java.util.UUID;
@@ -13,6 +14,6 @@ public record LoadUserDashboardResponse(
         String businessGroupName,
         String businessName,
         UserType userType,
-        boolean onboardingRequired
+        Boolean emailVerified
 ) {
 }

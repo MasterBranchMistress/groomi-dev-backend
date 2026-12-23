@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 import org.groomi.groomidevbackend.auth.auth_providers.AuthProvider;
+import org.groomi.groomidevbackend.dashboard.enums.DashboardType;
 import org.groomi.groomidevbackend.database.business.repository.UserType;
 
 import java.time.Instant;
@@ -51,12 +52,13 @@ public class UserDashboard {
     @Enumerated(EnumType.STRING)
     private AuthProvider provider;
 
+    @Enumerated(EnumType.STRING)
+    private UserType userType;
+
     @Column(nullable = false, updatable = false)
     private Instant createdAt;
 
     private Instant updatedAt;
-
-
 
     protected UserDashboard() {}
     public UserDashboard(

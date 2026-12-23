@@ -50,8 +50,8 @@ public class UserDashboardService {
                     null,
                     null,
                     null,
-                    null,
-                    false //TODO: Implement a one time onboarding sequence
+                    UserType.NEEDS_ONBOARDING,
+                    userDashboardData.getEmailVerified() //TODO: Implement a one time onboarding sequence
             );
         }
 
