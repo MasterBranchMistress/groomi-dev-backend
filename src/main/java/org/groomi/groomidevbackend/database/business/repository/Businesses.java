@@ -21,6 +21,9 @@ public class Businesses {
     @Column(name = "business_group_id", nullable = false)
     private UUID businessGroupId;
 
+    @Column(name = "business_logo")
+    private String businessLogo;
+
     @Column(name = "name", nullable = false, length = 150)
     private String name;
 

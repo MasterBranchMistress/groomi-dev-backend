@@ -56,7 +56,6 @@ public class AuthService {
         user.setEmailVerified(false);
         user.setPasswordHash(passwordEncoder.encode(request.getPassword()));
         user.setPhoneNumber(request.getPhoneNumber());
-        user.setUserType(request.getUserType());
         user.setCreatedAt(Instant.now());
         UserDashboard savedUser = userDashboardRepository.save(user);
        String token =  jwtService.generateToken(savedUser, TokenType.VERIFY_ACCOUNT);
