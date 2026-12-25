@@ -1,16 +1,27 @@
 
 package org.groomi.groomidevbackend.dashboard;
 
+import jakarta.transaction.Transactional;
+import org.groomi.groomidevbackend.auth.email_service.EmailService;
 import org.groomi.groomidevbackend.auth.token_generator.JwtService;
+import org.groomi.groomidevbackend.auth.token_generator.token_types.TokenType;
+import org.groomi.groomidevbackend.dashboard.dto.create.CreateUserRequest;
+import org.groomi.groomidevbackend.dashboard.dto.create.CreateUserResponse;
+import org.groomi.groomidevbackend.dashboard.dto.delete.DeleteUserRequest;
+import org.groomi.groomidevbackend.dashboard.dto.delete.DeleteUserResponse;
 import org.groomi.groomidevbackend.dashboard.dto.load_user_dashboard.LoadUserDashboardResponse;
-import org.groomi.groomidevbackend.dashboard.dto.read.ReadUserRequest;
 import org.groomi.groomidevbackend.dashboard.dto.read.ReadUserResponse;
 import org.groomi.groomidevbackend.dashboard.dto.update.UpdateUserRequest;
 import org.groomi.groomidevbackend.dashboard.dto.update.UpdateUserResponse;
 import org.groomi.groomidevbackend.dashboard.exception_handlers.load_user_profile.AccountDoesNotExistException;
+import org.groomi.groomidevbackend.database.appointments.repository.AppointmentRepository;
 import org.groomi.groomidevbackend.database.business.repository.*;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.security.SecureRandom;
+import java.time.Instant;
+import java.time.OffsetDateTime;
 import java.util.UUID;
 
 @Service
@@ -20,19 +31,25 @@ public class UserDashboardService {
     private final BusinessMembersRepository businessMembersRepository;
     private final BusinessesRepository businessesRepository;
     private final BusinessGroupsRepository businessGroupsRepository;
+    private final AppointmentRepository appointmentRepository;
+    private final EmailService emailService;
+    private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
 
     public UserDashboardService(
             UserDashboardRepository userDashboardRepository,
             BusinessMembersRepository businessMembersRepository,
             BusinessesRepository businessesRepository,
-            BusinessGroupsRepository businessGroupsRepository,
+            BusinessGroupsRepository businessGroupsRepository, AppointmentRepository appointmentRepository, EmailService emailService, PasswordEncoder passwordEncoder,
             JwtService jwtService
     ) {
         this.userDashboardRepository = userDashboardRepository;
         this.businessMembersRepository = businessMembersRepository;
         this.businessesRepository = businessesRepository;
         this.businessGroupsRepository = businessGroupsRepository;
+        this.appointmentRepository = appointmentRepository;
+        this.emailService = emailService;
+        this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
     }
 
@@ -156,4 +173,121 @@ public class UserDashboardService {
                 "Successfully updated user"
         );
     }
+
+    @Transactional
+    public CreateUserResponse createUser(CreateUserRequest request) {
+        UUID groomerId = jwtService.extractUserId(request.getGroomerToken());
+        var groomerMembership = businessMembersRepository
+                .findByUserId(groomerId)
+                .orElseThrow();
+        // Authorization
+        if (groomerMembership.getUserType() == UserType.EMPLOYEE) {
+            throw new RuntimeException("Employees cannot create users.");
+        }
+        if (request.getUserType() == UserType.OWNER) {
+            throw new RuntimeException("Owner accounts cannot be created this way.");
+        }
+        if (groomerMembership.getUserType() == UserType.MANAGER
+                && request.getUserType() != UserType.EMPLOYEE) {
+            throw new RuntimeException("Managers can only create employees.");
+        }
+        // Validate destination branch
+        var business = businessesRepository
+                .findByIdAndBusinessGroupId(
+                        request.getBusinessId(),
+                        groomerMembership.getBusinessGroupId()
+                )
+                .orElseThrow();
+        // Check for existing account
+        if (userDashboardRepository.existsByEmail(request.getEmail())) {
+            throw new RuntimeException("An account with this email already exists.");
+        }
+        // Create user
+        var newUser = new UserDashboard();
+        newUser.setFirstName(request.getFirstName());
+        newUser.setLastName(request.getLastName());
+        newUser.setEmail(request.getEmail());
+        newUser.setPhoneNumber(request.getPhoneNumber());
+        newUser.setPhotoUrl(request.getPhotoUrl());
+        newUser.setPasswordHash(passwordEncoder.encode(new SecureRandom().toString()));
+        newUser.setEmailVerified(true);
+        newUser.setCreatedAt(Instant.now());
+        newUser.setUpdatedAt(Instant.now());
+        var savedUser = userDashboardRepository.save(newUser);
+        // Create business membership
+        var newUserBusinessMembership = new BusinessMembers();
+        newUserBusinessMembership.setUserType(request.getUserType());
+        newUserBusinessMembership.setEmail(savedUser.getEmail());
+        newUserBusinessMembership.setUserId(savedUser.getId());
+        newUserBusinessMembership.setBusinessGroupId(business.getBusinessGroupId());
+        newUserBusinessMembership.setBusinessId(business.getId());
+        newUserBusinessMembership.setCreatedAt(OffsetDateTime.now());
+        newUserBusinessMembership.setUpdatedAt(OffsetDateTime.now());
+        businessMembersRepository.save(newUserBusinessMembership);
+        // Generate account verification token
+        String token = jwtService.generateToken(
+                savedUser,
+                TokenType.PASSWORD_RESET
+        );
+        if (token == null) {
+            throw new RuntimeException("Unable to generate verification token.");
+        }
+        emailService.sendPasswordResetEmail(
+                "masterbranchmistress@gmail.com", //TODO: Replace with savedUser.getEmail(), when out of SES sandbox
+                savedUser.getFirstName(),
+                "http://localhost:8080/auth/verify-reset-password-token?token=" + token
+        );
+        return new CreateUserResponse(
+                "Successfully created user."
+        );
+    }
+
+    @Transactional
+    public DeleteUserResponse deleteUser(DeleteUserRequest request) {
+
+        UUID groomerId = jwtService.extractUserId(request.getGroomerToken());
+
+        // Find requesting user's membership
+        var groomerMembership = businessMembersRepository
+                .findByUserId(groomerId)
+                .orElseThrow(() -> new RuntimeException("User membership not found."));
+
+        // Authorization
+        if (groomerMembership.getUserType() == UserType.EMPLOYEE) {
+            throw new RuntimeException("Employees cannot delete users.");
+        }
+
+        // Prevent self-removal
+        if (groomerId.equals(request.getUserId())) {
+            throw new RuntimeException("You cannot remove yourself.");
+        }
+
+        // Find target within the requester's business group
+        var targetMembership = businessMembersRepository
+                .findByUserId(
+                        request.getUserId()
+                )
+                .orElseThrow();
+
+        if(!groomerMembership.getBusinessGroupId().equals(targetMembership.getBusinessGroupId())){
+            throw new RuntimeException("User does not belong to this business.");
+        }
+        // Prevent owner removal
+        if (targetMembership.getUserType() == UserType.OWNER) {
+            throw new RuntimeException("Owner accounts cannot be removed this way.");
+        }
+
+        // Managers can only remove employees
+        if (groomerMembership.getUserType() == UserType.MANAGER
+                && targetMembership.getUserType() != UserType.EMPLOYEE) {
+            throw new RuntimeException("Managers can only remove employees.");
+        }
+        appointmentRepository.unassignGroomerFromAppointments( targetMembership.getId() );
+        // Remove business membership, not the actual user account
+        businessMembersRepository.delete(targetMembership);
+        return new DeleteUserResponse(
+                "Successfully removed user from business."
+        );
+    }
+
 }

@@ -2,6 +2,10 @@ package org.groomi.groomidevbackend.dashboard;
 
 import jakarta.validation.Valid;
 
+import org.groomi.groomidevbackend.dashboard.dto.create.CreateUserRequest;
+import org.groomi.groomidevbackend.dashboard.dto.create.CreateUserResponse;
+import org.groomi.groomidevbackend.dashboard.dto.delete.DeleteUserRequest;
+import org.groomi.groomidevbackend.dashboard.dto.delete.DeleteUserResponse;
 import org.groomi.groomidevbackend.dashboard.dto.load_user_dashboard.LoadUserDashboardRequest;
 import org.groomi.groomidevbackend.dashboard.dto.read.ReadUserRequest;
 import org.groomi.groomidevbackend.dashboard.dto.read.ReadUserResponse;
@@ -60,6 +64,34 @@ public class UserDashboardController {
                 .status(HttpStatus.OK)
                 .body(new ApiResponse<>(
                         "User Updated Successfully",
+                        user
+                ));
+    }
+
+    @PostMapping("/create-user")
+    public ResponseEntity<ApiResponse<CreateUserResponse>> createUser(
+            @Valid @RequestBody
+            CreateUserRequest request
+    ) {
+        CreateUserResponse user = UserDashboardService.createUser(request);
+        return ResponseEntity
+                .status(HttpStatus.OK)
+                .body(new ApiResponse<>(
+                        "User Updated Successfully",
+                        user
+                ));
+    }
+
+    @PostMapping("/delete-user")
+    public ResponseEntity<ApiResponse<DeleteUserResponse>> deleteUser(
+            @Valid @RequestBody
+            DeleteUserRequest request
+    ) {
+        DeleteUserResponse user = UserDashboardService.deleteUser(request);
+        return ResponseEntity
+                .status(HttpStatus.OK)
+                .body(new ApiResponse<>(
+                        "User deleted Successfully",
                         user
                 ));
     }

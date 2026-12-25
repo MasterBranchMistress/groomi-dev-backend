@@ -46,12 +46,6 @@ public class BusinessService {
                         new RuntimeException("Business membership not found.")
                 );
 
-        if (membership.getUserType().equals(UserType.EMPLOYEE)) {
-            throw new RuntimeException(
-                    "Employees cannot assign groomers."
-            );
-        }
-
         var businessMembers = businessMembersRepository
                 .findAllByBusinessGroupId(membership.getBusinessGroupId());
 

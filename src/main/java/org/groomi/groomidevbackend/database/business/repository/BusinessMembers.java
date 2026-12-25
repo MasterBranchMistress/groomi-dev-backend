@@ -32,6 +32,9 @@ public class BusinessMembers {
     @Column(name = "business_group_id", nullable = false)
     private UUID businessGroupId;
 
+    @Column(name = "business_id", nullable = false)
+    private UUID businessId;
+
     @Column(name = "user_id")
     private UUID userId;
 
