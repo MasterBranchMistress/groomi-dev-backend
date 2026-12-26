@@ -3,21 +3,20 @@ package org.groomi.groomidevbackend.database.business;
 import org.groomi.groomidevbackend.auth.token_generator.JwtService;
 import org.groomi.groomidevbackend.dashboard.UserDashboardRepository;
 import org.groomi.groomidevbackend.dashboard.exception_handlers.load_user_profile.AccountDoesNotExistException;
-import org.groomi.groomidevbackend.database.business.dto.read.BusinessMemberDropdownOption;
-import org.groomi.groomidevbackend.database.business.dto.read.ReadBusinessMembersRequest;
-import org.groomi.groomidevbackend.database.business.dto.read.ReadBusinessMembersResponse;
-import org.groomi.groomidevbackend.database.business.repository.BusinessGroupsRepository;
-import org.groomi.groomidevbackend.database.business.repository.BusinessMembersRepository;
-import org.groomi.groomidevbackend.database.business.repository.BusinessesRepository;
-import org.groomi.groomidevbackend.database.business.repository.UserType;
+import org.groomi.groomidevbackend.database.business.dto.create.CreateBusinessRequest;
+import org.groomi.groomidevbackend.database.business.dto.create.CreateBusinessResponse;
+import org.groomi.groomidevbackend.database.business.dto.read.*;
+import org.groomi.groomidevbackend.database.business.repository.*;
 import org.springframework.stereotype.Service;
 
+import java.time.OffsetDateTime;
 import java.util.Optional;
 
 @Service
 public class BusinessService {
     private final BusinessMembersRepository businessMembersRepository;
     private final UserDashboardRepository userDashboardRepository;
+    private final BusinessesRepository businessesRepository;
     private final JwtService jwtService;
 
 
@@ -30,6 +29,7 @@ public class BusinessService {
     ) {
         this.businessMembersRepository = businessMembersRepository;
         this.userDashboardRepository = userDashboardRepository;
+        this.businessesRepository = businessesRepository;
         this.jwtService = jwtService;
     }
 
@@ -70,5 +70,111 @@ public class BusinessService {
         );
     }
 
+    public ReadAllBusinessesResponse readAllBusinesses(
+            ReadAllBusinessesRequest request
+    ){
+        var groomerId = jwtService.extractUserId(
+                request.getGroomerToken()
+        );
+
+        var membership = businessMembersRepository
+                .findByUserId(groomerId)
+                .orElseThrow(() ->
+                        new RuntimeException("Business membership not found.")
+                );
+
+        if(!membership.getBusinessGroupId().equals(request.getBusinessGroupId())){
+            throw new RuntimeException("User is not allowed to view users in this business group");
+        }
+        if(membership.getUserType().equals(UserType.EMPLOYEE)){
+            throw new RuntimeException("This user cannot view businesses at this time");
+        }
+
+        var businesses =  businessesRepository.findAllByBusinessGroupId(request.getBusinessGroupId())
+                .stream().map(business -> new ReadBusinessResponse(
+                       business.getId(),
+                       business.getBusinessGroupId(),
+                        business.getName(),
+                        business.getEmail(),
+                        business.getPhone(),
+                        business.getAddressLine1(),
+                        business.getAddressLine2(),
+                        business.getCity(),
+                        business.getState(),
+                        business.getPostalCode(),
+                        business.getCountry(),
+                        business.getBusinessLogo()
+                )).toList();
+
+        return new ReadAllBusinessesResponse(businesses);
+    }
+
+    public ReadBusinessResponse readBusiness(
+            ReadBusinessRequest request
+    ){
+        var groomerId = jwtService.extractUserId(
+                request.getGroomerToken()
+        );
+
+        var membership = businessMembersRepository
+                .findByUserId(groomerId)
+                .orElseThrow(() ->
+                        new RuntimeException("Business membership not found.")
+                );
+        var business =  businessesRepository.findById(request.getBusinessId()).orElseThrow();
+
+        if(!business.getBusinessGroupId().equals(membership.getBusinessGroupId())){
+            throw new RuntimeException("User is not allowed to view this business.");
+        }
+
+        return new ReadBusinessResponse(
+                business.getId(),
+                business.getBusinessGroupId(),
+                business.getName(),
+                business.getEmail(),
+                business.getPhone(),
+                business.getAddressLine1(),
+                business.getAddressLine2(),
+                business.getCity(),
+                business.getState(),
+                business.getPostalCode(),
+                business.getCountry(),
+                business.getBusinessLogo()
+        );
+    }
+
+    public CreateBusinessResponse createBusiness(
+            CreateBusinessRequest request
+    ){
+        var groomerId = jwtService.extractUserId(
+                request.getGroomerToken()
+        );
+
+        var membership = businessMembersRepository
+                .findByUserId(groomerId)
+                .orElseThrow(() ->
+                        new RuntimeException("Business membership not found.")
+                );
+        var userRole =  membership.getUserType();
+        if(!userRole.equals(UserType.OWNER)){
+            throw new RuntimeException("This user cannot create a business at this time.");
+        }
+
+        Businesses business =  new Businesses();
+        business.setBusinessGroupId(request.getBusinessGroupId());
+        business.setName(request.getName());
+        business.setEmail(request.getEmail());
+        business.setPhone(request.getPhoneNumber());
+        business.setAddressLine1(request.getAddressLine1());
+        business.setAddressLine2(request.getAddressLine2());
+        business.setCity(request.getCity());
+        business.setPostalCode(request.getPostalCode());
+        business.setCountry(request.getCountry());
+        business.setBusinessLogo(request.getBusinessLogo());
+        business.setCreatedAt(OffsetDateTime.now());
+        business.setUpdatedAt(OffsetDateTime.now());
+        businessesRepository.save(business);
+        return new CreateBusinessResponse("Business Created Successfully.");
+    }
 }
 

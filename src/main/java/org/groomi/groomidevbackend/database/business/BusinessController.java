@@ -1,8 +1,9 @@
 package org.groomi.groomidevbackend.database.business;
 
 import jakarta.validation.Valid;
-import org.groomi.groomidevbackend.database.business.dto.read.ReadBusinessMembersRequest;
-import org.groomi.groomidevbackend.database.business.dto.read.ReadBusinessMembersResponse;
+import org.groomi.groomidevbackend.database.business.dto.create.CreateBusinessRequest;
+import org.groomi.groomidevbackend.database.business.dto.create.CreateBusinessResponse;
+import org.groomi.groomidevbackend.database.business.dto.read.*;
 import org.groomi.groomidevbackend.shared_packages.api_response.ApiResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -28,6 +29,42 @@ public ResponseEntity<ApiResponse<ReadBusinessMembersResponse>> readBusinessMemb
                         "Retrieved Business Owners",
                         businessService.readBusinessMembers(request)
 ));
+    }
+
+    @PostMapping("/read-all-businesses")
+    public ResponseEntity<ApiResponse<ReadAllBusinessesResponse>> readAllBusinesses(
+            @Valid @RequestBody ReadAllBusinessesRequest request
+    ) {
+        return ResponseEntity
+                .status(HttpStatus.OK)
+                .body(new ApiResponse<>(
+                        "Retrieved All Businesses",
+                        businessService.readAllBusinesses(request)
+                ));
+    }
+
+    @PostMapping("/read-business")
+    public ResponseEntity<ApiResponse<ReadBusinessResponse>> readBusiness(
+            @Valid @RequestBody ReadBusinessRequest request
+    ) {
+        return ResponseEntity
+                .status(HttpStatus.OK)
+                .body(new ApiResponse<>(
+                        "Retrieved Business",
+                        businessService.readBusiness(request)
+                ));
+    }
+
+    @PostMapping("/create-business")
+    public ResponseEntity<ApiResponse<CreateBusinessResponse>> createBusiness(
+            @Valid @RequestBody CreateBusinessRequest request
+    ) {
+        return ResponseEntity
+                .status(HttpStatus.CREATED)
+                .body(new ApiResponse<>(
+                        "Created Business Successfully.",
+                        businessService.createBusiness(request)
+                ));
     }
 }
 
