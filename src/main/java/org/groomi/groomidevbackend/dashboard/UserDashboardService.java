@@ -64,6 +64,7 @@ public class UserDashboardService {
 
         if (membership.isEmpty()) {
             return new LoadUserDashboardResponse(
+                    userDashboardData.getId(),
                     userDashboardData.getFirstName(),
                     userDashboardData.getLastName(),
                     userDashboardData.getEmail(),
@@ -89,6 +90,7 @@ public class UserDashboardService {
                 .orElseThrow();
 
         return new LoadUserDashboardResponse(
+                userDashboardData.getId(),
                 userDashboardData.getFirstName(),
                 userDashboardData.getLastName(),
                 userDashboardData.getEmail(),
@@ -136,8 +138,10 @@ public class UserDashboardService {
                 .orElseThrow();
 
         var userData = userDashboardRepository
-                .findById(request.getUserId())
+                .findById(groomerMembership.getUserId())
                 .orElseThrow(AccountDoesNotExistException::new);
+
+        System.out.println("USER DATA: " + userData);
 
         var userMembership = businessMembersRepository
                 .findByUserId(userData.getId())
@@ -166,6 +170,8 @@ public class UserDashboardService {
         userData.setEmail(request.getEmail());
         userData.setPhoneNumber(request.getPhoneNumber());
         userData.setPhotoUrl(request.getPhotoUrl());
+
+        System.out.println("USER DATA UPDATED: " + userData);
 
         userDashboardRepository.save(userData);
 

@@ -9,5 +9,4 @@ public interface UserDashboardRepository extends JpaRepository<UserDashboard, UU
 
     boolean existsByEmail(String email);
     Optional<UserDashboard> findByEmail(String email);
-
 }

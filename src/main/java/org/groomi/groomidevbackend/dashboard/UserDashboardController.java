@@ -54,7 +54,7 @@ public class UserDashboardController {
                         user
                 ));
     }
-    @PutMapping("/update-user")
+    @PostMapping("/update-user")
     public ResponseEntity<ApiResponse<UpdateUserResponse>> updateUser(
             @Valid @RequestBody
             UpdateUserRequest request

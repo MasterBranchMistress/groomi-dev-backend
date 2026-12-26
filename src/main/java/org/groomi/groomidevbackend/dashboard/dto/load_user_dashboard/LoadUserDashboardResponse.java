@@ -4,6 +4,7 @@ import org.groomi.groomidevbackend.database.business.repository.UserType;
 import java.util.UUID;
 
 public record LoadUserDashboardResponse(
+        UUID userId,
         String firstName,
         String lastName,
         String email,
