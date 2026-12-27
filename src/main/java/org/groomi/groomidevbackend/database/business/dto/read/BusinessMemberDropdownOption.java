@@ -9,6 +9,7 @@ public record BusinessMemberDropdownOption(
         UUID groomerId,
         String groomerFirstName,
         String groomerLastName,
+        String photoUrl,
         UserType userType
 
 ) {

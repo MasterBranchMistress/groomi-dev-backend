@@ -1,5 +1,7 @@
 package org.groomi.groomidevbackend.database.business.dto.read;
 
+import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 public record ReadBusinessResponse(
@@ -14,6 +16,7 @@ public record ReadBusinessResponse(
         String state,
         String postalCode,
         String country,
-        String businessLogo
+        String businessLogo,
+        Optional<List<BusinessMemberDropdownOption>> memberList
 ) {
 }

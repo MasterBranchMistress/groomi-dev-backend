@@ -11,4 +11,5 @@ public interface BusinessMembersRepository
 
     Optional<BusinessMembers> findByUserId(UUID userId);
     List<BusinessMembers> findAllByBusinessGroupId(UUID businessGroupId);
+    List<BusinessMembers> findAllByBusinessId(UUID businessId);
 }

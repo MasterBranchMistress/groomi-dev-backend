@@ -48,8 +48,12 @@ public class BusinessService {
                         new RuntimeException("Business membership not found.")
                 );
 
+        if(!membership.getBusinessGroupId().equals(request.getBusinessGroupId())) {
+            throw new RuntimeException("User is not able to view employees of this business.");
+        }
+
         var businessMembers = businessMembersRepository
-                .findAllByBusinessGroupId(membership.getBusinessGroupId());
+                .findAllByBusinessGroupId(request.getBusinessGroupId());
 
         var groomerList = businessMembers.stream()
                 .map(member -> {
@@ -62,6 +66,7 @@ public class BusinessService {
                             user.getId(),
                             user.getFirstName(),
                             user.getLastName(),
+                            user.getPhotoUrl(),
                             member.getUserType()
                     );
                 })
@@ -91,9 +96,8 @@ public class BusinessService {
         if(membership.getUserType().equals(UserType.EMPLOYEE)){
             throw new RuntimeException("This user cannot view businesses at this time");
         }
-
         var businesses =  businessesRepository.findAllByBusinessGroupId(request.getBusinessGroupId())
-                .stream().map(business -> new ReadBusinessResponse(
+                .stream().map(business ->  new ReadBusinessResponse(
                        business.getId(),
                        business.getBusinessGroupId(),
                         business.getName(),
@@ -105,7 +109,8 @@ public class BusinessService {
                         business.getState(),
                         business.getPostalCode(),
                         business.getCountry(),
-                        business.getBusinessLogo()
+                        business.getBusinessLogo(),
+                        null
                 )).toList();
 
         return new ReadAllBusinessesResponse(businesses);
@@ -128,6 +133,20 @@ public class BusinessService {
         if(!business.getBusinessGroupId().equals(membership.getBusinessGroupId())){
             throw new RuntimeException("User is not allowed to view this business.");
         }
+        var businessMembers = businessMembersRepository.findAllByBusinessId(business.getId());
+        var memberList = businessMembers.stream().map(
+                member -> {
+                    var user = userDashboardRepository.findById(member.getUserId()).orElseThrow();
+                    return new BusinessMemberDropdownOption(
+                            member.getId(),
+                            user.getId(),
+                            user.getFirstName(),
+                            user.getLastName(),
+                            user.getPhotoUrl(),
+                            member.getUserType()
+                    );
+                }
+        ).toList();
 
         return new ReadBusinessResponse(
                 business.getId(),
@@ -141,7 +160,8 @@ public class BusinessService {
                 business.getState(),
                 business.getPostalCode(),
                 business.getCountry(),
-                business.getBusinessLogo()
+                business.getBusinessLogo(),
+                Optional.of(memberList)
         );
     }
 
@@ -163,7 +183,7 @@ public class BusinessService {
         }
 
         Businesses business =  new Businesses();
-        business.setBusinessGroupId(request.getBusinessGroupId());
+        business.setBusinessGroupId(membership.getBusinessGroupId());
         business.setName(request.getName());
         business.setEmail(request.getEmail());
         business.setPhone(request.getPhoneNumber());
