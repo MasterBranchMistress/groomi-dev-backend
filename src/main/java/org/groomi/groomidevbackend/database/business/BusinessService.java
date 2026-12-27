@@ -6,6 +6,8 @@ import org.groomi.groomidevbackend.dashboard.exception_handlers.load_user_profil
 import org.groomi.groomidevbackend.database.business.dto.create.CreateBusinessRequest;
 import org.groomi.groomidevbackend.database.business.dto.create.CreateBusinessResponse;
 import org.groomi.groomidevbackend.database.business.dto.read.*;
+import org.groomi.groomidevbackend.database.business.dto.update.UpdateBusinessRequest;
+import org.groomi.groomidevbackend.database.business.dto.update.UpdateBusinessResponse;
 import org.groomi.groomidevbackend.database.business.repository.*;
 import org.springframework.stereotype.Service;
 
@@ -175,6 +177,42 @@ public class BusinessService {
         business.setUpdatedAt(OffsetDateTime.now());
         businessesRepository.save(business);
         return new CreateBusinessResponse("Business Created Successfully.");
+    }
+
+    public UpdateBusinessResponse updateBusiness(
+            UpdateBusinessRequest request
+    ){
+        var groomerId = jwtService.extractUserId(
+                request.getGroomerToken()
+        );
+
+        var membership = businessMembersRepository
+                .findByUserId(groomerId)
+                .orElseThrow(() ->
+                        new RuntimeException("Business membership not found.")
+                );
+        var business = businessesRepository.findById(request.getBusinessId()).orElseThrow();
+
+        if(!business.getBusinessGroupId().equals(membership.getBusinessGroupId())){
+            throw new RuntimeException("User is not allowed to view this business.");
+        }
+        var notAllowedToUpdateBusiness =  !membership.getUserType().equals(UserType.OWNER);
+        if(notAllowedToUpdateBusiness){
+            throw new RuntimeException("User is not allowed to alter businesses.");
+        }
+        business.setBusinessGroupId(request.getBusinessGroupId());
+        business.setName(request.getName());
+        business.setEmail(request.getEmail());
+        business.setPhone(request.getPhoneNumber());
+        business.setAddressLine1(request.getAddressLine1());
+        business.setAddressLine2(request.getAddressLine2());
+        business.setCity(request.getCity());
+        business.setPostalCode(request.getPostalCode());
+        business.setCountry(request.getCountry());
+        business.setBusinessLogo(request.getBusinessLogo());
+        business.setUpdatedAt(OffsetDateTime.now());
+        businessesRepository.save(business);
+        return new UpdateBusinessResponse("Business successfully updated.");
     }
 }
 

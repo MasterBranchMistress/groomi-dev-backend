@@ -4,6 +4,8 @@ import jakarta.validation.Valid;
 import org.groomi.groomidevbackend.database.business.dto.create.CreateBusinessRequest;
 import org.groomi.groomidevbackend.database.business.dto.create.CreateBusinessResponse;
 import org.groomi.groomidevbackend.database.business.dto.read.*;
+import org.groomi.groomidevbackend.database.business.dto.update.UpdateBusinessRequest;
+import org.groomi.groomidevbackend.database.business.dto.update.UpdateBusinessResponse;
 import org.groomi.groomidevbackend.shared_packages.api_response.ApiResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -66,6 +68,20 @@ public ResponseEntity<ApiResponse<ReadBusinessMembersResponse>> readBusinessMemb
                         businessService.createBusiness(request)
                 ));
     }
+
+    @PostMapping("/update-business")
+    public ResponseEntity<ApiResponse<UpdateBusinessResponse>> updateBusiness(
+            @Valid @RequestBody UpdateBusinessRequest request
+    ) {
+        return ResponseEntity
+                .status(HttpStatus.OK)
+                .body(new ApiResponse<>(
+                        "Updated Business",
+                        businessService.updateBusiness(request)
+                ));
+    }
+
+
 }
 
 
