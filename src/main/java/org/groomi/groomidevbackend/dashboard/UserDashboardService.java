@@ -5,6 +5,8 @@ import jakarta.transaction.Transactional;
 import org.groomi.groomidevbackend.auth.email_service.EmailService;
 import org.groomi.groomidevbackend.auth.token_generator.JwtService;
 import org.groomi.groomidevbackend.auth.token_generator.token_types.TokenType;
+import org.groomi.groomidevbackend.dashboard.dto.appearance.ChangeAppearanceRequest;
+import org.groomi.groomidevbackend.dashboard.dto.appearance.ChangeAppearanceResponse;
 import org.groomi.groomidevbackend.dashboard.dto.create.CreateUserRequest;
 import org.groomi.groomidevbackend.dashboard.dto.create.CreateUserResponse;
 import org.groomi.groomidevbackend.dashboard.dto.delete.DeleteUserRequest;
@@ -74,6 +76,7 @@ public class UserDashboardService {
                     null,
                     null,
                     null,
+                    userDashboardData.getThemePreference(),
                     UserType.NEEDS_ONBOARDING,
                     userDashboardData.getEmailVerified() //TODO: Implement a one time onboarding sequence
             );
@@ -100,6 +103,7 @@ public class UserDashboardService {
                 business.getId(),
                 businessGroup.getName(),
                 business.getName(),
+                userDashboardData.getThemePreference(),
                 member.getUserType(),
                 userDashboardData.getEmailVerified()
         );
@@ -126,6 +130,7 @@ public class UserDashboardService {
                 business.getBusinessGroupId(),
                 group.getName(),
                 business.getName(),
+                userData.getThemePreference(),
                 userMembership.getUserType());
     }
 
@@ -295,5 +300,11 @@ public class UserDashboardService {
                 "Successfully removed user from business."
         );
     }
-
+    public ChangeAppearanceResponse changeAppearance(ChangeAppearanceRequest request) {
+        UUID groomerId = jwtService.extractUserId(request.getGroomerToken());
+        UserDashboard user =  userDashboardRepository.findById(groomerId).orElseThrow();
+        user.setThemePreference(request.getThemePreference());
+        userDashboardRepository.save(user);
+        return new ChangeAppearanceResponse("Successfully changed theme.");
+    }
 }

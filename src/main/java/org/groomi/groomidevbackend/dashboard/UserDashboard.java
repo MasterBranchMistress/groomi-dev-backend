@@ -4,6 +4,8 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 import org.groomi.groomidevbackend.auth.auth_providers.AuthProvider;
+import org.groomi.groomidevbackend.dashboard.enums.ThemePreference;
+
 import java.time.Instant;
 import java.util.UUID;
 
@@ -48,6 +50,10 @@ public class UserDashboard {
 
     @Enumerated(EnumType.STRING)
     private AuthProvider provider;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "theme_preference", nullable = false)
+    private ThemePreference themePreference = ThemePreference.SYSTEM;
 
     @Column(nullable = false, updatable = false)
     private Instant createdAt;

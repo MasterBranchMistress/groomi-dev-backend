@@ -2,6 +2,8 @@ package org.groomi.groomidevbackend.dashboard;
 
 import jakarta.validation.Valid;
 
+import org.groomi.groomidevbackend.dashboard.dto.appearance.ChangeAppearanceRequest;
+import org.groomi.groomidevbackend.dashboard.dto.appearance.ChangeAppearanceResponse;
 import org.groomi.groomidevbackend.dashboard.dto.create.CreateUserRequest;
 import org.groomi.groomidevbackend.dashboard.dto.create.CreateUserResponse;
 import org.groomi.groomidevbackend.dashboard.dto.delete.DeleteUserRequest;
@@ -96,5 +98,18 @@ public class UserDashboardController {
                 ));
     }
 
+    @PostMapping("/update-appearance")
+    public ResponseEntity<ApiResponse<ChangeAppearanceResponse>> updateAppTheme(
+            @Valid @RequestBody
+            ChangeAppearanceRequest request
+    ) {
+        ChangeAppearanceResponse response = UserDashboardService.changeAppearance(request);
+        return ResponseEntity
+                .status(HttpStatus.OK)
+                .body(new ApiResponse<>(
+                        "Theme Updated Successfully",
+                        response
+                ));
+    }
 
 }
