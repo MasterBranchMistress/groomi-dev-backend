@@ -1,10 +1,14 @@
 package org.groomi.groomidevbackend.database.business;
 
+import jakarta.transaction.Transactional;
 import org.groomi.groomidevbackend.auth.token_generator.JwtService;
 import org.groomi.groomidevbackend.dashboard.UserDashboardRepository;
 import org.groomi.groomidevbackend.dashboard.exception_handlers.load_user_profile.AccountDoesNotExistException;
+import org.groomi.groomidevbackend.database.appointments.repository.AppointmentRepository;
 import org.groomi.groomidevbackend.database.business.dto.create.CreateBusinessRequest;
 import org.groomi.groomidevbackend.database.business.dto.create.CreateBusinessResponse;
+import org.groomi.groomidevbackend.database.business.dto.delete.DeleteBusinessRequest;
+import org.groomi.groomidevbackend.database.business.dto.delete.DeleteBusinessResponse;
 import org.groomi.groomidevbackend.database.business.dto.read.*;
 import org.groomi.groomidevbackend.database.business.dto.update.UpdateBusinessRequest;
 import org.groomi.groomidevbackend.database.business.dto.update.UpdateBusinessResponse;
@@ -19,6 +23,7 @@ public class BusinessService {
     private final BusinessMembersRepository businessMembersRepository;
     private final UserDashboardRepository userDashboardRepository;
     private final BusinessesRepository businessesRepository;
+    private final AppointmentRepository appointmentRepository;
     private final JwtService jwtService;
 
 
@@ -27,11 +32,13 @@ public class BusinessService {
             BusinessGroupsRepository businessGroupsRepository,
             UserDashboardRepository userDashboardRepository,
             BusinessesRepository businessesRepository,
+            AppointmentRepository appointmentRepository,
             JwtService jwtService
     ) {
         this.businessMembersRepository = businessMembersRepository;
         this.userDashboardRepository = userDashboardRepository;
         this.businessesRepository = businessesRepository;
+        this.appointmentRepository =  appointmentRepository;
         this.jwtService = jwtService;
     }
 
@@ -48,7 +55,7 @@ public class BusinessService {
                         new RuntimeException("Business membership not found.")
                 );
 
-        if(!membership.getBusinessGroupId().equals(request.getBusinessGroupId())) {
+        if (!membership.getBusinessGroupId().equals(request.getBusinessGroupId())) {
             throw new RuntimeException("User is not able to view employees of this business.");
         }
 
@@ -79,7 +86,7 @@ public class BusinessService {
 
     public ReadAllBusinessesResponse readAllBusinesses(
             ReadAllBusinessesRequest request
-    ){
+    ) {
         var groomerId = jwtService.extractUserId(
                 request.getGroomerToken()
         );
@@ -90,16 +97,16 @@ public class BusinessService {
                         new RuntimeException("Business membership not found.")
                 );
 
-        if(!membership.getBusinessGroupId().equals(request.getBusinessGroupId())){
+        if (!membership.getBusinessGroupId().equals(request.getBusinessGroupId())) {
             throw new RuntimeException("User is not allowed to view users in this business group");
         }
-        if(membership.getUserType().equals(UserType.EMPLOYEE)){
+        if (membership.getUserType().equals(UserType.EMPLOYEE)) {
             throw new RuntimeException("This user cannot view businesses at this time");
         }
-        var businesses =  businessesRepository.findAllByBusinessGroupId(request.getBusinessGroupId())
-                .stream().map(business ->  new ReadBusinessResponse(
-                       business.getId(),
-                       business.getBusinessGroupId(),
+        var businesses = businessesRepository.findAllByBusinessGroupId(request.getBusinessGroupId())
+                .stream().map(business -> new ReadBusinessResponse(
+                        business.getId(),
+                        business.getBusinessGroupId(),
                         business.getName(),
                         business.getEmail(),
                         business.getPhone(),
@@ -118,7 +125,7 @@ public class BusinessService {
 
     public ReadBusinessResponse readBusiness(
             ReadBusinessRequest request
-    ){
+    ) {
         var groomerId = jwtService.extractUserId(
                 request.getGroomerToken()
         );
@@ -128,9 +135,9 @@ public class BusinessService {
                 .orElseThrow(() ->
                         new RuntimeException("Business membership not found.")
                 );
-        var business =  businessesRepository.findById(request.getBusinessId()).orElseThrow();
+        var business = businessesRepository.findById(request.getBusinessId()).orElseThrow();
 
-        if(!business.getBusinessGroupId().equals(membership.getBusinessGroupId())){
+        if (!business.getBusinessGroupId().equals(membership.getBusinessGroupId())) {
             throw new RuntimeException("User is not allowed to view this business.");
         }
         var businessMembers = businessMembersRepository.findAllByBusinessId(business.getId());
@@ -167,7 +174,7 @@ public class BusinessService {
 
     public CreateBusinessResponse createBusiness(
             CreateBusinessRequest request
-    ){
+    ) {
         var groomerId = jwtService.extractUserId(
                 request.getGroomerToken()
         );
@@ -177,12 +184,12 @@ public class BusinessService {
                 .orElseThrow(() ->
                         new RuntimeException("Business membership not found.")
                 );
-        var userRole =  membership.getUserType();
-        if(!userRole.equals(UserType.OWNER)){
+        var userRole = membership.getUserType();
+        if (!userRole.equals(UserType.OWNER)) {
             throw new RuntimeException("This user cannot create a business at this time.");
         }
 
-        Businesses business =  new Businesses();
+        Businesses business = new Businesses();
         business.setBusinessGroupId(membership.getBusinessGroupId());
         business.setName(request.getName());
         business.setEmail(request.getEmail());
@@ -201,7 +208,7 @@ public class BusinessService {
 
     public UpdateBusinessResponse updateBusiness(
             UpdateBusinessRequest request
-    ){
+    ) {
         var groomerId = jwtService.extractUserId(
                 request.getGroomerToken()
         );
@@ -213,11 +220,11 @@ public class BusinessService {
                 );
         var business = businessesRepository.findById(request.getBusinessId()).orElseThrow();
 
-        if(!business.getBusinessGroupId().equals(membership.getBusinessGroupId())){
+        if (!business.getBusinessGroupId().equals(membership.getBusinessGroupId())) {
             throw new RuntimeException("User is not allowed to view this business.");
         }
-        var notAllowedToUpdateBusiness =  !membership.getUserType().equals(UserType.OWNER);
-        if(notAllowedToUpdateBusiness){
+        var notAllowedToUpdateBusiness = !membership.getUserType().equals(UserType.OWNER);
+        if (notAllowedToUpdateBusiness) {
             throw new RuntimeException("User is not allowed to alter businesses.");
         }
         business.setBusinessGroupId(request.getBusinessGroupId());
@@ -233,6 +240,35 @@ public class BusinessService {
         business.setUpdatedAt(OffsetDateTime.now());
         businessesRepository.save(business);
         return new UpdateBusinessResponse("Business successfully updated.");
+    }
+
+    @Transactional
+    public DeleteBusinessResponse deleteBusiness(
+            DeleteBusinessRequest request
+    ) {
+        var groomerId = jwtService.extractUserId(
+                request.getGroomerToken()
+        );
+
+        var membership = businessMembersRepository
+                .findByUserId(groomerId)
+                .orElseThrow(() ->
+                        new RuntimeException("Business membership not found.")
+                );
+        var business = businessesRepository.findById(request.getBusinessId()).orElseThrow();
+
+        if (!business.getBusinessGroupId().equals(membership.getBusinessGroupId())) {
+            throw new RuntimeException("User is not allowed to view this business.");
+        }
+        if (!membership.getUserType().equals(UserType.OWNER)) {
+            throw new RuntimeException("User is not allowed to delete this business.");
+        }
+        var appointments = appointmentRepository.findAllByBusinessId(request.getBusinessId());
+        appointmentRepository.deleteAll(appointments);
+        var businessMembers =  businessMembersRepository.findAllByBusinessId(request.getBusinessId());
+        businessMembersRepository.deleteAll(businessMembers);
+        businessesRepository.deleteById(request.getBusinessId());
+        return new DeleteBusinessResponse("Business successfully deleted.");
     }
 }
 

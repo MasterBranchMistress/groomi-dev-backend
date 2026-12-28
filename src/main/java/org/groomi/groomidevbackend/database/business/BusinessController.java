@@ -3,6 +3,8 @@ package org.groomi.groomidevbackend.database.business;
 import jakarta.validation.Valid;
 import org.groomi.groomidevbackend.database.business.dto.create.CreateBusinessRequest;
 import org.groomi.groomidevbackend.database.business.dto.create.CreateBusinessResponse;
+import org.groomi.groomidevbackend.database.business.dto.delete.DeleteBusinessRequest;
+import org.groomi.groomidevbackend.database.business.dto.delete.DeleteBusinessResponse;
 import org.groomi.groomidevbackend.database.business.dto.read.*;
 import org.groomi.groomidevbackend.database.business.dto.update.UpdateBusinessRequest;
 import org.groomi.groomidevbackend.database.business.dto.update.UpdateBusinessResponse;
@@ -81,7 +83,17 @@ public ResponseEntity<ApiResponse<ReadBusinessMembersResponse>> readBusinessMemb
                 ));
     }
 
-
+    @PostMapping("/delete-business")
+    public ResponseEntity<ApiResponse<DeleteBusinessResponse>> deleteBusiness(
+            @Valid @RequestBody DeleteBusinessRequest request
+    ) {
+        return ResponseEntity
+                .status(HttpStatus.OK)
+                .body(new ApiResponse<>(
+                        "Deleted Business",
+                        businessService.deleteBusiness(request)
+                ));
+    }
 }
 
 
