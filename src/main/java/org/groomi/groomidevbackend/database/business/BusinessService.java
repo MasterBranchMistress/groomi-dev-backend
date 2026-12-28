@@ -197,6 +197,7 @@ public class BusinessService {
         business.setAddressLine1(request.getAddressLine1());
         business.setAddressLine2(request.getAddressLine2());
         business.setCity(request.getCity());
+        business.setState(request.getState());
         business.setPostalCode(request.getPostalCode());
         business.setCountry(request.getCountry());
         business.setBusinessLogo(request.getBusinessLogo());
@@ -234,6 +235,7 @@ public class BusinessService {
         business.setAddressLine1(request.getAddressLine1());
         business.setAddressLine2(request.getAddressLine2());
         business.setCity(request.getCity());
+        business.setState(request.getState());
         business.setPostalCode(request.getPostalCode());
         business.setCountry(request.getCountry());
         business.setBusinessLogo(request.getBusinessLogo());

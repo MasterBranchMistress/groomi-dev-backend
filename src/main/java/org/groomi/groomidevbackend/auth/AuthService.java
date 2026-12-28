@@ -1,7 +1,12 @@
 package org.groomi.groomidevbackend.auth;
 
+import jakarta.transaction.Transactional;
 import org.groomi.groomidevbackend.auth.dto.change_password.ChangePasswordRequest;
 import org.groomi.groomidevbackend.auth.dto.change_password.ChangePasswordResponse;
+import org.groomi.groomidevbackend.auth.dto.change_password.LoggedInPasswordChangeRequest;
+import org.groomi.groomidevbackend.auth.dto.change_password.LoggedInPasswordChangeResponse;
+import org.groomi.groomidevbackend.auth.dto.delete.DeleteAccountRequest;
+import org.groomi.groomidevbackend.auth.dto.delete.DeleteAccountResponse;
 import org.groomi.groomidevbackend.auth.dto.forgot_password.SendVerificationLinkToUsersEmail;
 import org.groomi.groomidevbackend.auth.dto.forgot_password.SendVerificationLinkResponse;
 import org.groomi.groomidevbackend.auth.dto.login.LoginRequest;
@@ -19,24 +24,35 @@ import org.groomi.groomidevbackend.auth.token_generator.JwtService;
 import org.groomi.groomidevbackend.auth.token_generator.token_types.TokenType;
 import org.groomi.groomidevbackend.dashboard.UserDashboard;
 import org.groomi.groomidevbackend.dashboard.UserDashboardRepository;
+import org.groomi.groomidevbackend.database.appointments.repository.AppointmentRepository;
+import org.groomi.groomidevbackend.database.business.repository.BusinessMembers;
+import org.groomi.groomidevbackend.database.business.repository.BusinessMembersRepository;
+import org.groomi.groomidevbackend.database.business.repository.UserType;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 @Service
 public class AuthService {
 
     private final UserDashboardRepository userDashboardRepository;
+    private final BusinessMembersRepository businessMembersRepository;
+    private final AppointmentRepository appointmentRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     public AuthService(
             UserDashboardRepository userDashboardRepository,
+            BusinessMembersRepository businessMembersRepository,
+            AppointmentRepository appointmentRepository,
             PasswordEncoder passwordEncoder,
             JwtService jwtService
     ) {
         this.userDashboardRepository = userDashboardRepository;
+        this.businessMembersRepository = businessMembersRepository;
+        this.appointmentRepository = appointmentRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
     }
@@ -150,5 +166,81 @@ public class AuthService {
         userDashboardRepository.save(user);
         return new ChangePasswordResponse("Password changed successfully");
 
+    }
+
+    @Transactional
+    public DeleteAccountResponse deleteAccount(DeleteAccountRequest request) {
+        var token = request.getGroomerToken();
+        if (!jwtService.isTokenType(token, TokenType.SESSION_LOGGED_IN)) {
+            throw new RuntimeException("User is not logged in.");
+        }
+        UUID userId = jwtService.extractUserId(token);
+        UserDashboard user = userDashboardRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("User not found."));
+
+        if (!user.getId().equals(request.getGroomerId())) {
+            throw new RuntimeException(
+                    "User is unauthorized to delete this account."
+            );
+        }
+        var memberships = businessMembersRepository.findAllByUserId(userId);
+        boolean ownsBusinesses = memberships.stream()
+                .anyMatch(membership -> membership.getUserType() == UserType.OWNER);
+
+        if (ownsBusinesses) {
+            throw new IllegalStateException(
+                    "Transfer business ownership before deleting your account."
+            );
+        }
+
+        // Unassign appointments for each business membership.
+        for (var membership : memberships) {
+            appointmentRepository.unassignGroomerFromAppointments(
+                    membership.getUserId()
+            );
+        }
+        businessMembersRepository.deleteAll(memberships);
+        userDashboardRepository.delete(user);
+
+        return new DeleteAccountResponse("Account deleted successfully.");
+    }
+
+    @Transactional
+    public LoggedInPasswordChangeResponse changePasswordWhileLoggedIn(
+            LoggedInPasswordChangeRequest request
+    ) {
+        var token = request.getGroomerToken();
+
+        if (!jwtService.isTokenType(token, TokenType.SESSION_LOGGED_IN)) {
+            throw new RuntimeException("User is not logged in.");
+        }
+
+        UUID userId = jwtService.extractUserId(token);
+
+        UserDashboard user = userDashboardRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("User not found."));
+
+        String currentPassHash = user.getPasswordHash();
+
+        if (currentPassHash == null ||
+                !passwordEncoder.matches(request.getCurrentPassword(), currentPassHash)) {
+            throw new RuntimeException("Current password does not match.");
+        }
+
+        if (!request.getNewPassword().equals(request.getConfirmPassword())) {
+            throw new RuntimeException("New password does not match.");
+        }
+
+        if (passwordEncoder.matches(request.getNewPassword(), currentPassHash)) {
+            throw new RuntimeException("New password must be different from current password.");
+        }
+
+        user.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
+
+        userDashboardRepository.save(user);
+
+        return new LoggedInPasswordChangeResponse(
+                "Password changed successfully."
+        );
     }
 }
