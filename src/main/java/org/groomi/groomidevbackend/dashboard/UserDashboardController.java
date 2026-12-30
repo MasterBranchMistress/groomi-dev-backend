@@ -79,7 +79,7 @@ public class UserDashboardController {
         return ResponseEntity
                 .status(HttpStatus.OK)
                 .body(new ApiResponse<>(
-                        "User Updated Successfully",
+                        "User Created Successfully",
                         user
                 ));
     }

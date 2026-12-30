@@ -117,7 +117,7 @@ public class UserDashboardService {
         if (!userMembership.getBusinessGroupId().equals(groomerMembership.getBusinessGroupId())) {
             throw new RuntimeException("User is not allowed to view this user.");
         }
-        var business = businessesRepository.findFirstByBusinessGroupId(userMembership.getBusinessGroupId()).orElseThrow();
+        var business = businessesRepository.findByIdAndBusinessGroupId(userMembership.getBusinessId(), userMembership.getBusinessGroupId()).orElseThrow();
         var group = businessGroupsRepository.findById(userMembership.getBusinessGroupId()).orElseThrow();
         return new ReadUserResponse(
                 userData.getId(),
