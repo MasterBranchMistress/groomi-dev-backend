@@ -11,6 +11,8 @@ import org.groomi.groomidevbackend.dashboard.dto.delete.DeleteUserResponse;
 import org.groomi.groomidevbackend.dashboard.dto.load_user_dashboard.LoadUserDashboardRequest;
 import org.groomi.groomidevbackend.dashboard.dto.read.ReadUserRequest;
 import org.groomi.groomidevbackend.dashboard.dto.read.ReadUserResponse;
+import org.groomi.groomidevbackend.dashboard.dto.update.UpdateEmployeeRequest;
+import org.groomi.groomidevbackend.dashboard.dto.update.UpdateEmployeeResponse;
 import org.groomi.groomidevbackend.dashboard.dto.update.UpdateUserRequest;
 import org.groomi.groomidevbackend.dashboard.dto.update.UpdateUserResponse;
 import org.groomi.groomidevbackend.shared_packages.api_response.ApiResponse;
@@ -69,6 +71,21 @@ public class UserDashboardController {
                         user
                 ));
     }
+    @PostMapping("/update-employee")
+    public ResponseEntity<ApiResponse<UpdateEmployeeResponse>> updateUser(
+            @Valid @RequestBody
+            UpdateEmployeeRequest request
+    ) {
+        UpdateEmployeeResponse employee = UserDashboardService.updateEmployee(request);
+        return ResponseEntity
+                .status(HttpStatus.OK)
+                .body(new ApiResponse<>(
+                        "employee Updated Successfully",
+                        employee
+                ));
+    }
+
+
 
     @PostMapping("/create-user")
     public ResponseEntity<ApiResponse<CreateUserResponse>> createUser(

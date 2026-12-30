@@ -189,6 +189,7 @@ public class BusinessService {
             throw new RuntimeException("This user cannot create a business at this time.");
         }
 
+        BusinessMembers newMembership = new BusinessMembers();
         Businesses business = new Businesses();
         business.setBusinessGroupId(membership.getBusinessGroupId());
         business.setName(request.getName());
@@ -203,7 +204,16 @@ public class BusinessService {
         business.setBusinessLogo(request.getBusinessLogo());
         business.setCreatedAt(OffsetDateTime.now());
         business.setUpdatedAt(OffsetDateTime.now());
+        newMembership.setUserId(groomerId);
+        newMembership.setBusinessId(business.getId());
+        newMembership.setBusinessGroupId(membership.getBusinessGroupId());
+        newMembership.setEmail(request.getEmail());
+        newMembership.setUserType(UserType.OWNER);
+        newMembership.setCreatedAt(OffsetDateTime.now());
+        newMembership.setUpdatedAt(OffsetDateTime.now());
+
         businessesRepository.save(business);
+        businessMembersRepository.save(newMembership);
         return new CreateBusinessResponse("Business Created Successfully.");
     }
 
