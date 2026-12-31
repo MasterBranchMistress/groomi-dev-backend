@@ -189,88 +189,27 @@ public class UserDashboardService {
     }
     @Transactional
     public UpdateEmployeeResponse updateEmployee(UpdateEmployeeRequest request) {
-
-        System.out.println("========== UPDATE EMPLOYEE START ==========");
-
-        System.out.println("Employee ID received: {}" + request.getEmployeeId());
-        System.out.println("Business ID received: {}" + request.getBusinessId());
-        System.out.println("User type requested: {}" + request.getUserType());
-        System.out.println("Email received: {}" + request.getEmail());
-
-        // Extract groomer ID
-        System.out.println("STEP 1: Extracting groomer ID from token");
-
         UUID groomerId = jwtService.extractUserId(request.getGroomerToken());
-
-        System.out.println("STEP 1 COMPLETE: Groomer ID = {}" + groomerId);
-
-        // Find groomer membership
-        System.out.println("STEP 2: Looking up groomer membership");
-
         var groomerMembership = businessMembersRepository
                 .findByUserId(groomerId)
-                .orElseThrow(() -> {
-                    System.out.println("GROOMER MEMBERSHIP NOT FOUND. User ID: {}" + groomerId);
-                    return new RuntimeException("Groomer membership not found.");
-                });
-
-        System.out.println("STEP 2 COMPLETE: Groomer membership found");
-        System.out.println("Groomer membership ID: {}" + groomerMembership.getId());
-        System.out.println("Groomer business group: {}" + groomerMembership.getBusinessGroupId());
-        System.out.println("Groomer business ID: {}" + groomerMembership.getBusinessId());
-        System.out.println("Groomer user type: {}" + groomerMembership.getUserType());
-
-        // Find employee account
-        System.out.println("STEP 3: Looking up employee account");
+                .orElseThrow();
 
         var employeeData = userDashboardRepository
                 .findById(request.getEmployeeId())
-                .orElseThrow(() -> {
-                    System.out.println("EMPLOYEE ACCOUNT NOT FOUND. Employee ID: {}" + request.getEmployeeId());
-                    return new AccountDoesNotExistException();
-                });
-
-        System.out.println("STEP 3 COMPLETE: Employee account found");
-        System.out.println("Employee ID: {}" + employeeData.getId());
-        System.out.println("Employee email: {}" + employeeData.getEmail());
-
-        // Find employee membership
-        System.out.println("STEP 4: Looking up employee membership");
+                .orElseThrow(AccountDoesNotExistException::new);
 
         var userMembership = businessMembersRepository
                 .findByUserId(employeeData.getId())
-                .orElseThrow(() -> {
-                    System.out.println("EMPLOYEE MEMBERSHIP NOT FOUND. User ID: {}" + employeeData.getId());
-                    return new RuntimeException("Employee membership not found.");
-                });
-
-        System.out.println("STEP 4 COMPLETE: Employee membership found");
-        System.out.println("Employee membership ID: {}" + userMembership.getId());
-        System.out.println("Employee business group: {}" + userMembership.getBusinessGroupId());
-        System.out.println("Employee business ID: {}" + userMembership.getBusinessId());
-        System.out.println("Employee user type: {}" + userMembership.getUserType());
-
-        // Verify both users belong to the same business group
-        System.out.println("STEP 5: Checking business group authorization");
+                .orElseThrow(() -> new RuntimeException("Employee membership not found."));
 
         if (!Objects.equals(
                 userMembership.getBusinessGroupId(),
                 groomerMembership.getBusinessGroupId()
         )) {
-            System.out.println("AUTHORIZATION FAILED: Business group mismatch");
-            System.out.println("Groomer group: {}" + groomerMembership.getBusinessGroupId());
-            System.out.println("Employee group: {}" + userMembership.getBusinessGroupId());
-
             throw new RuntimeException("User is not allowed to update this user.");
         }
 
-        System.out.println("STEP 5 COMPLETE: Business group authorization passed");
-
-        // Employees cannot update users
-        System.out.println("STEP 6: Checking groomer permissions");
-
         if (groomerMembership.getUserType() == UserType.EMPLOYEE) {
-            System.out.println("AUTHORIZATION FAILED: Employee attempted to update another user.");
             throw new RuntimeException("User cannot update employees at this time.");
         }
 
@@ -278,34 +217,16 @@ public class UserDashboardService {
         if (groomerMembership.getUserType() == UserType.MANAGER
                 && userMembership.getUserType() != UserType.EMPLOYEE) {
 
-            System.out.println("AUTHORIZATION FAILED: Manager attempted to update non-employee.");
-            System.out.println("Target user type: {}" + userMembership.getUserType());
-
             throw new RuntimeException("Manager cannot update this employee.");
         }
 
-        System.out.println("STEP 6 COMPLETE: Groomer permissions passed");
-
-        // Check whether email changed BEFORE updating it
-        System.out.println("STEP 7: Checking email changes");
-
         boolean emailChanged = !employeeData.getEmail()
                 .equalsIgnoreCase(request.getEmail());
-
-        System.out.println("Email changed: {}" + emailChanged);
-
-        // Update user information
-        System.out.println("STEP 8: Updating employee account fields");
 
         employeeData.setFirstName(request.getFirstName());
         employeeData.setLastName(request.getLastName());
         employeeData.setEmail(request.getEmail());
         employeeData.setPhoneNumber(request.getPhoneNumber());
-
-        System.out.println("STEP 8 COMPLETE: Employee account fields updated");
-
-        // Update membership
-        System.out.println("STEP 9: Updating employee membership");
 
         userMembership.setBusinessGroupId(groomerMembership.getBusinessGroupId());
         userMembership.setBusinessId(request.getBusinessId());
@@ -314,14 +235,8 @@ public class UserDashboardService {
         userMembership.setEmail(request.getEmail());
         userMembership.setUpdatedAt(OffsetDateTime.now());
 
-        System.out.println("STEP 9 COMPLETE: Membership fields updated");
-        System.out.println("New business ID: {}" + userMembership.getBusinessId());
-        System.out.println("New user type: {}" + userMembership.getUserType());
-
         // Handle email changes
         if (emailChanged) {
-
-            System.out.println("STEP 10: Email changed. Starting verification process");
 
             employeeData.setEmailVerified(false);
 
@@ -330,39 +245,16 @@ public class UserDashboardService {
                     TokenType.VERIFY_ACCOUNT
             );
 
-            System.out.println("STEP 10 COMPLETE: Verification token generated");
-
             assert token != null;
-
-            System.out.println("STEP 11: Sending verification email to {}" + employeeData.getEmail());
 
             emailService.sendRegisterNewAccountEmail(
                     "masterbranchmistress@gmail.com", //TODO: AWS sucks.
                     employeeData.getFirstName(),
                     "http://localhost:8080/auth/verify-new-account?token=" + token
             );
-
-            System.out.println("STEP 11 COMPLETE: Verification email sent");
-        } else {
-            System.out.println("STEP 10 SKIPPED: Email has not changed");
         }
-
-        // Save employee account
-        System.out.println("STEP 12: Saving employee account");
-
         userDashboardRepository.save(employeeData);
-
-        System.out.println("STEP 12 COMPLETE: Employee account saved");
-
-        // Save membership
-        System.out.println("STEP 13: Saving employee membership");
-
         businessMembersRepository.save(userMembership);
-
-        System.out.println("STEP 13 COMPLETE: Employee membership saved");
-
-        System.out.println("========== UPDATE EMPLOYEE SUCCESS ==========");
-
         return new UpdateEmployeeResponse(
                 "Successfully updated employee"
         );
