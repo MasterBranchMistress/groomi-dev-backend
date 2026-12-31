@@ -5,10 +5,7 @@ import org.groomi.groomidevbackend.database.appointments.dto.create.CreateAppoin
 import org.groomi.groomidevbackend.database.appointments.dto.create.CreateAppointmentResponse;
 import org.groomi.groomidevbackend.database.appointments.dto.delete.DeleteAppointmentRequest;
 import org.groomi.groomidevbackend.database.appointments.dto.delete.DeleteAppointmentResponse;
-import org.groomi.groomidevbackend.database.appointments.dto.read.ReadAllAppointmentsRequest;
-import org.groomi.groomidevbackend.database.appointments.dto.read.ReadAllAppointmentsResponse;
-import org.groomi.groomidevbackend.database.appointments.dto.read.ReadAppointmentRequest;
-import org.groomi.groomidevbackend.database.appointments.dto.read.ReadAppointmentResponse;
+import org.groomi.groomidevbackend.database.appointments.dto.read.*;
 import org.groomi.groomidevbackend.database.appointments.dto.update.UpdateAppointmentRequest;
 import org.groomi.groomidevbackend.database.appointments.dto.update.UpdateAppointmentResponse;
 import org.groomi.groomidevbackend.shared_packages.api_response.ApiResponse;
@@ -97,6 +94,21 @@ public class AppointmentController {
                         appointmentService.updateAppointment(request)
                 ));
     }
+
+    @PostMapping("/read-employee-schedule")
+    public ResponseEntity<ApiResponse<ReadEmployeeAppointmentsResponse>> updateAppointment(
+            @Valid @RequestBody
+            ReadEmployeeAppointmentsRequest request
+    ) {
+        return ResponseEntity
+                .status(HttpStatus.OK)
+                .body(new ApiResponse<>(
+                        "read schedule successfully.",
+                        appointmentService.readEmployeeAppointments(request)
+                ));
+    }
+
+
 }
 
 

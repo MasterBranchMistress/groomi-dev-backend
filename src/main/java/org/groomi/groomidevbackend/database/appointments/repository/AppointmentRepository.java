@@ -32,5 +32,7 @@ public interface AppointmentRepository
             UUID businessId
     );
 
-    List<Appointment> findAllByBusinessIdAndAssignedGroomerId(UUID businessId, UUID assignedGroomerId);
+    List<Appointment> findAllByBusinessIdAndAssignedGroomerId(UUID businessId, UUID groomerId);
+
+    List<Appointment> findAllByAssignedGroomer_Id(UUID assignedGroomerId);
 }

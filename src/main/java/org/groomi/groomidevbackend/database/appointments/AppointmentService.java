@@ -7,12 +7,10 @@ import org.groomi.groomidevbackend.database.appointments.dto.create.CreateAppoin
 import org.groomi.groomidevbackend.database.appointments.dto.create.CreateAppointmentResponse;
 import org.groomi.groomidevbackend.database.appointments.dto.delete.DeleteAppointmentRequest;
 import org.groomi.groomidevbackend.database.appointments.dto.delete.DeleteAppointmentResponse;
-import org.groomi.groomidevbackend.database.appointments.dto.read.ReadAllAppointmentsRequest;
-import org.groomi.groomidevbackend.database.appointments.dto.read.ReadAllAppointmentsResponse;
-import org.groomi.groomidevbackend.database.appointments.dto.read.ReadAppointmentRequest;
-import org.groomi.groomidevbackend.database.appointments.dto.read.ReadAppointmentResponse;
+import org.groomi.groomidevbackend.database.appointments.dto.read.*;
 import org.groomi.groomidevbackend.database.appointments.dto.update.UpdateAppointmentRequest;
 import org.groomi.groomidevbackend.database.appointments.dto.update.UpdateAppointmentResponse;
+import org.groomi.groomidevbackend.database.appointments.helpers.DateFormatters;
 import org.groomi.groomidevbackend.database.appointments.repository.Appointment;
 import org.groomi.groomidevbackend.database.appointments.repository.AppointmentRepository;
 import org.groomi.groomidevbackend.database.appointments.repository.AppointmentServiceSnapshot;
@@ -28,13 +26,14 @@ import org.groomi.groomidevbackend.database.services.repository.ServiceRepositor
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Service
 public class AppointmentService {
-
+    private final DateFormatters dateFormatters;
     private final AppointmentRepository appointmentRepository;
     private final BusinessesRepository businessesRepository;
     private final BusinessMembersRepository businessMembersRepository;
@@ -46,6 +45,7 @@ public class AppointmentService {
     private final JwtService jwtService;
 
     public AppointmentService(
+            DateFormatters dateFormatters,
             AppointmentRepository appointmentRepository,
             BusinessMembersRepository businessMembersRepository,
             BusinessGroupsRepository businessGroupsRepository,
@@ -64,6 +64,7 @@ public class AppointmentService {
         this.petRepository = petRepository;
         this.serviceRepository = serviceRepository;
         this.userDashboardRepository = userDashboardRepository;
+        this.dateFormatters = dateFormatters;
         this.jwtService = jwtService;
     }
 
@@ -344,32 +345,15 @@ public class AppointmentService {
                         "Assigned groomer does not belong to this business group."
                 );
             }
-
-//            boolean hasConflict =
-//                    appointmentRepository
-//                            .existsByAssignedGroomer_IdAndIdNotAndAppointmentDateLessThanAndEndDateGreaterThanAndStatusNotIn(
-//                                    assignedGroomer.getId(),
-//                                    appointment.getId(),
-//                                    LocalDateTime.parse(request.getEndDate()),
-//                                    LocalDateTime.parse(request.getAppointmentDate()),
-//                                    List.of(
-//                                            AppointmentStatus.CANCELLED,
-//                                            AppointmentStatus.NO_SHOW
-//                                    )
-//                            );
-
-//            if (hasConflict) {
-//                throw new RuntimeException(
-//                        "This groomer already has an appointment during that time."
-//                );
-//            }
         }
 
         appointment.setCustomer(customer);
         appointment.setPet(pet);
         appointment.setAssignedGroomer(assignedGroomer);
         appointment.setAppointmentDate(request.getAppointmentDate());
+        appointment.setAppointmentStart(LocalDateTime.parse(request.getAppointmentDate()));
         appointment.setEndDate(request.getEndDate());
+        appointment.setAppointmentEnd(LocalDateTime.parse(request.getEndDate()));
         appointment.setNotes(request.getNotes());
         appointment.setCancellationReason(
                 request.getCancellationReason()
@@ -390,6 +374,11 @@ public class AppointmentService {
             appointment.getServices().add(snapshot);
         });
 
+//        boolean hasConflict = appointmentRepository.existsByAssignedGroomer_IdAndIdNotAndAppointmentDateLessThanAndEndDateGreaterThanAndStatusNotIn(membership.getId(), appointment.getId(), appointment.getAppointmentStart(), appointment.getAppointmentStart(), List.of(AppointmentStatus.CANCELLED, AppointmentStatus.NO_SHOW));
+//        if(hasConflict){
+//            throw new RuntimeException("Groomer is already booked for this time.");
+//        } TODO// fix this.
+
         appointmentRepository.save(appointment);
 
         return new UpdateAppointmentResponse(
@@ -405,7 +394,7 @@ public class AppointmentService {
                 request.getGroomerToken()
         );
         var membership = businessMembersRepository
-                .findByUserId(request.getAssignedGroomerId())
+                .findByUserId(groomerId)
                 .orElseThrow(() ->
                         new RuntimeException("Business membership not found.")
                 );
@@ -417,6 +406,7 @@ public class AppointmentService {
         Optional<Businesses> business = businessesRepository.findById(request.getBusinessId());
         Optional<Customer> customer = customerRepository.findById(request.getCustomerId());
         Optional<Pet> pet = petRepository.findById(request.getPetId());
+
         var appointment = new Appointment();
         appointment.setBusiness(business.orElseThrow());
         appointment.setCustomer(customer.orElseThrow());
@@ -425,6 +415,8 @@ public class AppointmentService {
         appointment.setNotes(request.getNotes());
         appointment.setAppointmentDate(request.getAppointmentDate());
         appointment.setEndDate(request.getEndDate());
+        appointment.setAppointmentStart(LocalDateTime.parse(request.getAppointmentDate()));
+        appointment.setAppointmentEnd(LocalDateTime.parse(request.getEndDate()));
         appointment.setStatus(AppointmentStatus.PENDING);
         appointment.setServices(
                 request.getServiceIds().stream()
@@ -443,7 +435,88 @@ public class AppointmentService {
                         })
                         .toList()
         );
+
+        appointment.setAppointmentDate(request.getAppointmentDate());
+        appointment.setEndDate(request.getEndDate());
         appointmentRepository.save(appointment);
         return new CreateAppointmentResponse("Appointment Saved Successfully.");
+    }
+
+    public ReadEmployeeAppointmentsResponse readEmployeeAppointments(
+            ReadEmployeeAppointmentsRequest request
+    ) {
+        // Get the requesting user's ID
+        var groomerId = jwtService.extractUserId(
+                request.getGroomerToken()
+        );
+
+        // Get requesting user's business membership
+        var membership = businessMembersRepository
+                .findByUserId(groomerId)
+                .orElseThrow(() ->
+                        new RuntimeException("Business membership not found.")
+                );
+
+        // Get the target employee's membership
+        var targetMembership = businessMembersRepository
+                .findByUserId(request.getEmployeeId())
+                .orElseThrow(() ->
+                        new RuntimeException("Target business membership not found. " + request.getEmployeeId())
+                );
+
+        System.out.println("Membership: " + targetMembership.getEmail());
+
+        // Verify both users belong to the same business group
+        if (!membership.getBusinessGroupId().equals(
+                targetMembership.getBusinessGroupId()
+        )) {
+            throw new RuntimeException("Business membership does not match.");
+        }
+
+        // Get employee details
+        var groomer = userDashboardRepository
+                .findById(targetMembership.getUserId())
+                .orElseThrow(() ->
+                        new RuntimeException("Employee account not found.")
+                );
+
+        // Retrieve appointments assigned to this employee
+        var appointments = appointmentRepository
+                .findAllByAssignedGroomer_Id(
+                        targetMembership.getId()
+                ).stream().sorted(Comparator.comparing(Appointment::getAppointmentDate)).map(appointment ->
+                        new ReadAppointmentResponse(
+                                appointment.getId(),
+                                appointment.getBusiness(),
+                                appointment.getAssignedGroomer() != null
+                                        ? appointment.getAssignedGroomer().getUserId()
+                                        : null,
+                                groomer.getFirstName() + " " + groomer.getLastName(),
+                                appointment.getCustomer(),
+                                appointment.getPet(),
+                                appointment.getServices().stream()
+                                        .map(service ->
+                                                new ReadServiceResponse(
+                                                        service.getId(),
+                                                        service.getService().getName(),
+                                                        service.getService().getDescription(),
+                                                        service.getPrice(),
+                                                        service.getDurationMinutes(),
+                                                        service.getService().isActive(),
+                                                        service.getService().getCreatedAt(),
+                                                        service.getAppointment().getUpdatedAt()
+                                                )
+                                        )
+                                        .toList(),
+                                appointment.getAppointmentDate(),
+                                appointment.getEndDate(),
+                                appointment.getNotes(),
+                                appointment.getCancellationReason(),
+                                appointment.getStatus()
+                        )
+                )
+                .toList();
+        System.out.println(appointments);
+        return new ReadEmployeeAppointmentsResponse(appointments);
     }
 }

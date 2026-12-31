@@ -13,4 +13,5 @@ public interface BusinessMembersRepository
     List<BusinessMembers> findAllByBusinessGroupId(UUID businessGroupId);
     List<BusinessMembers> findAllByBusinessId(UUID businessId);
     List<BusinessMembers> findAllByUserId(UUID userId);
+    Optional<BusinessMembers> findByEmail(String email);
 }

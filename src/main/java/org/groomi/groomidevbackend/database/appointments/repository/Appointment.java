@@ -48,11 +48,17 @@ public class Appointment {
     )
     private List<AppointmentServiceSnapshot> services = new ArrayList<>();
 
-    @Column(name = "appointment_date", nullable = false)
+    @Column(name = "appointment_date")
     private String appointmentDate;
 
-    @Column(name = "end_date", nullable = false)
+    @Column(name = "end_date")
     private String endDate;
+
+    @Column(name = "appointment_start")
+    private LocalDateTime appointmentStart;
+
+    @Column(name = "appointment_end")
+    private LocalDateTime appointmentEnd;
 
     @Column(name = "notes", columnDefinition = "TEXT")
     private String notes;
