@@ -350,10 +350,6 @@ public class AppointmentService {
         appointment.setCustomer(customer);
         appointment.setPet(pet);
         appointment.setAssignedGroomer(assignedGroomer);
-        appointment.setAppointmentDate(request.getAppointmentDate());
-        appointment.setAppointmentStart(LocalDateTime.parse(request.getAppointmentDate()));
-        appointment.setEndDate(request.getEndDate());
-        appointment.setAppointmentEnd(LocalDateTime.parse(request.getEndDate()));
         appointment.setNotes(request.getNotes());
         appointment.setCancellationReason(
                 request.getCancellationReason()
@@ -374,11 +370,31 @@ public class AppointmentService {
             appointment.getServices().add(snapshot);
         });
 
-//        boolean hasConflict = appointmentRepository.existsByAssignedGroomer_IdAndIdNotAndAppointmentDateLessThanAndEndDateGreaterThanAndStatusNotIn(membership.getId(), appointment.getId(), appointment.getAppointmentStart(), appointment.getAppointmentStart(), List.of(AppointmentStatus.CANCELLED, AppointmentStatus.NO_SHOW));
-//        if(hasConflict){
-//            throw new RuntimeException("Groomer is already booked for this time.");
-//        } TODO// fix this.
+        if (assignedGroomer != null) {
+            boolean hasConflict =
+                    appointmentRepository
+                            .existsByAssignedGroomer_IdAndIdNotAndAppointmentStartLessThanAndAppointmentEndGreaterThanAndStatusNotIn(
+                                    assignedGroomer.getId(),
+                                    appointment.getId(),
+                                    LocalDateTime.parse(request.getEndDate()),
+                                    LocalDateTime.parse(request.getAppointmentDate()),
+                                    List.of(
+                                            AppointmentStatus.CANCELLED,
+                                            AppointmentStatus.NO_SHOW
+                                    )
+                            );
 
+            if (hasConflict) {
+                System.out.println("CONFLICT!");
+                throw new RuntimeException(
+                        "Groomer is already booked for this time."
+                );
+            }
+        }
+        appointment.setAppointmentDate(request.getAppointmentDate());
+        appointment.setEndDate(request.getEndDate());
+        appointment.setAppointmentStart(LocalDateTime.parse(request.getAppointmentDate()));
+        appointment.setAppointmentEnd(LocalDateTime.parse(request.getEndDate()));
         appointmentRepository.save(appointment);
 
         return new UpdateAppointmentResponse(
@@ -398,6 +414,7 @@ public class AppointmentService {
                 .orElseThrow(() ->
                         new RuntimeException("Business membership not found.")
                 );
+        var targetMembership =  businessMembersRepository.findByUserId(request.getAssignedGroomerId()).orElseThrow();
         var businessGroup = businessGroupsRepository
                 .findById(membership.getBusinessGroupId())
                 .orElseThrow(() ->
@@ -413,10 +430,6 @@ public class AppointmentService {
         appointment.setPet(pet.orElseThrow());
         appointment.setAssignedGroomer(membership);
         appointment.setNotes(request.getNotes());
-        appointment.setAppointmentDate(request.getAppointmentDate());
-        appointment.setEndDate(request.getEndDate());
-        appointment.setAppointmentStart(LocalDateTime.parse(request.getAppointmentDate()));
-        appointment.setAppointmentEnd(LocalDateTime.parse(request.getEndDate()));
         appointment.setStatus(AppointmentStatus.PENDING);
         appointment.setServices(
                 request.getServiceIds().stream()
@@ -436,8 +449,31 @@ public class AppointmentService {
                         .toList()
         );
 
+        if (!targetMembership.getId().toString().isBlank()) {
+            boolean hasConflict =
+                    appointmentRepository
+                            .existsByAssignedGroomer_IdAndAppointmentStartLessThanAndAppointmentEndGreaterThanAndStatusNotIn(
+                                    targetMembership.getId(),
+                                    LocalDateTime.parse(request.getEndDate()),
+                                    LocalDateTime.parse(request.getAppointmentDate()),
+                                    List.of(
+                                            AppointmentStatus.CANCELLED,
+                                            AppointmentStatus.NO_SHOW
+                                    )
+                            );
+
+            if (hasConflict) {
+                System.out.println("CONFLICT!");
+                throw new RuntimeException(
+                        "Groomer is already booked for this time."
+                );
+            }
+        }
+
         appointment.setAppointmentDate(request.getAppointmentDate());
         appointment.setEndDate(request.getEndDate());
+        appointment.setAppointmentStart(LocalDateTime.parse(request.getAppointmentDate()));
+        appointment.setAppointmentEnd(LocalDateTime.parse(request.getEndDate()));
         appointmentRepository.save(appointment);
         return new CreateAppointmentResponse("Appointment Saved Successfully.");
     }

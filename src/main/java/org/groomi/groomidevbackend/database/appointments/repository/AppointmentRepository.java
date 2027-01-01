@@ -14,19 +14,26 @@ public interface AppointmentRepository
         extends JpaRepository<Appointment, UUID> {
 
     @Modifying
-    @Query(""" 
-            UPDATE Appointment a SET a.assignedGroomer = NULL WHERE a.assignedGroomer.id = :groomerId 
-            """
+    @Query("""
+             UPDATE Appointment a SET a.assignedGroomer = NULL WHERE a.assignedGroomer.id = :groomerId\s
+            \s"""
     )
     void unassignGroomerFromAppointments(@Param("groomerId") UUID groomerId);
 
-    boolean existsByAssignedGroomer_IdAndIdNotAndAppointmentDateLessThanAndEndDateGreaterThanAndStatusNotIn(
+    //update Appointment conflict check
+    boolean existsByAssignedGroomer_IdAndIdNotAndAppointmentStartLessThanAndAppointmentEndGreaterThanAndStatusNotIn(
             UUID groomerId,
             UUID appointmentId,
-            LocalDateTime newEndDate,
-            LocalDateTime newStartDate,
+            LocalDateTime appointmentEnd,
+            LocalDateTime appointmentStart,
             Collection<AppointmentStatus> excludedStatuses
     );
+    //Create appointment conflict check
+    boolean existsByAssignedGroomer_IdAndAppointmentStartLessThanAndAppointmentEndGreaterThanAndStatusNotIn(
+            UUID groomerId,
+            LocalDateTime appointmentEnd,
+            LocalDateTime appointmentStart,
+            Collection<AppointmentStatus> excludedStatuses);
 
     List<Appointment> findAllByBusinessId(
             UUID businessId
