@@ -16,7 +16,7 @@ import java.util.UUID;
 public class UserDashboard {
 
     @Id
-    @GeneratedValue
+    @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
     public UUID getId() {

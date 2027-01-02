@@ -23,12 +23,16 @@ import org.groomi.groomidevbackend.database.pets.repository.PetRepository;
 import org.groomi.groomidevbackend.database.services.dto.read_service.ReadServiceResponse;
 import org.groomi.groomidevbackend.database.services.repository.GroomingService;
 import org.groomi.groomidevbackend.database.services.repository.ServiceRepository;
+import org.groomi.groomidevbackend.notifications.NotificationService;
+import org.groomi.groomidevbackend.notifications.dto.create.CreateNotificationRequest;
+import org.groomi.groomidevbackend.notifications.enums.NotificationType;
+import org.groomi.groomidevbackend.notifications.enums.ReferenceType;
+import org.groomi.groomidevbackend.notifications.repository.NotificationRepository;
+import org.groomi.groomidevbackend.notifications.repository.Notifications;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
-import java.util.Comparator;
-import java.util.List;
-import java.util.Optional;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
@@ -42,6 +46,7 @@ public class AppointmentService {
     private final PetRepository petRepository;
     private final ServiceRepository serviceRepository;
     private final UserDashboardRepository userDashboardRepository;
+    private final NotificationService notificationService;
     private final JwtService jwtService;
 
     public AppointmentService(
@@ -54,6 +59,7 @@ public class AppointmentService {
             PetRepository petRepository,
             ServiceRepository serviceRepository,
             UserDashboardRepository userDashboardRepository,
+            NotificationService notificationService,
             JwtService jwtService
     ) {
         this.appointmentRepository = appointmentRepository;
@@ -65,6 +71,7 @@ public class AppointmentService {
         this.serviceRepository = serviceRepository;
         this.userDashboardRepository = userDashboardRepository;
         this.dateFormatters = dateFormatters;
+        this.notificationService = notificationService;
         this.jwtService = jwtService;
     }
 
@@ -256,6 +263,7 @@ public class AppointmentService {
                 .orElseThrow(() ->
                         new RuntimeException("Business membership not found.")
                 );
+        var editor = userDashboardRepository.findById(membership.getUserId()).orElseThrow();
 
         var businessGroup = businessGroupsRepository
                 .findById(membership.getBusinessGroupId())
@@ -331,6 +339,7 @@ public class AppointmentService {
         }
 
         BusinessMembers assignedGroomer = null;
+        var previousAssignedGroomer = appointment.getAssignedGroomer().getUserId();
 
         if (request.getAssignedGroomerId() != null) {
             assignedGroomer = businessMembersRepository
@@ -397,6 +406,15 @@ public class AppointmentService {
         appointment.setAppointmentEnd(LocalDateTime.parse(request.getEndDate()));
         appointmentRepository.save(appointment);
 
+        UUID newGroomerId = assignedGroomer != null ? assignedGroomer.getUserId() : null;
+        if (!Objects.equals(newGroomerId, previousAssignedGroomer)) {
+            if (newGroomerId != null) {
+                notificationService.createNotification(newGroomerId, membership.getBusinessId(), appointment.getId(), "Appointment Added by " + editor.getFirstName() + " " + editor.getLastName(), "Appointment w/ " + appointment.getPet().getName() + " on " + appointment.getAppointmentStart().toLocalDate() + " @ " + appointment.getAppointmentStart().toLocalTime(), NotificationType.NEW_ASSIGNMENT, ReferenceType.APPOINTMENT);
+            }
+            if (previousAssignedGroomer != null) {
+                notificationService.createNotification(previousAssignedGroomer, membership.getBusinessId(), appointment.getId(), "Appointment Removed by " + editor.getFirstName() + " " + editor.getLastName(), "Appointment w/ " + appointment.getPet().getName() + " on " + appointment.getAppointmentStart().toLocalDate() + " @ " + appointment.getAppointmentStart().toLocalTime(), NotificationType.CANCEL_APPOINTMENT, ReferenceType.APPOINTMENT);
+            }
+        }
         return new UpdateAppointmentResponse(
                 "Appointment Updated Successfully."
         );
@@ -414,7 +432,7 @@ public class AppointmentService {
                 .orElseThrow(() ->
                         new RuntimeException("Business membership not found.")
                 );
-        var targetMembership =  businessMembersRepository.findByUserId(request.getAssignedGroomerId()).orElseThrow();
+        var targetMembership = businessMembersRepository.findByUserId(request.getAssignedGroomerId()).orElseThrow();
         var businessGroup = businessGroupsRepository
                 .findById(membership.getBusinessGroupId())
                 .orElseThrow(() ->
@@ -475,6 +493,18 @@ public class AppointmentService {
         appointment.setAppointmentStart(LocalDateTime.parse(request.getAppointmentDate()));
         appointment.setAppointmentEnd(LocalDateTime.parse(request.getEndDate()));
         appointmentRepository.save(appointment);
+        notificationService.createNotification(
+                membership.getUserId(),
+                membership.getBusinessId(),
+                appointment.getId(),
+                "New Appointment Request",
+                "Requested By: " + customer.get().getFirstName() + " " + customer.get().getLastName()
+                        + " w/ " + appointment.getPet().getName()
+                        + " on " + appointment.getAppointmentStart().toLocalDate().toString()
+                        + " @ " + appointment.getAppointmentStart().toLocalTime().toString(),
+                NotificationType.NEW_APPOINTMENT,
+                ReferenceType.APPOINTMENT
+        );
         return new CreateAppointmentResponse("Appointment Saved Successfully.");
     }
 
@@ -555,4 +585,5 @@ public class AppointmentService {
         System.out.println(appointments);
         return new ReadEmployeeAppointmentsResponse(appointments);
     }
+
 }

@@ -11,9 +11,12 @@ import lombok.Setter;
 import org.groomi.groomidevbackend.database.business.repository.UserType;
 
 @Data
-@NotBlank
+
 public class RegisterRequest {
+    @NonNull
     private String firstName;
+
+    @NonNull
     private String lastName;
     private String photoUrl;
     @Pattern(

@@ -19,6 +19,7 @@ import org.groomi.groomidevbackend.metadata.customers.dto.delete_pet_owner.Delet
 import org.groomi.groomidevbackend.metadata.customers.dto.delete_pet_owner.DeletePetOwnerResponse;
 import org.groomi.groomidevbackend.metadata.customers.exception_handlers.PetOwnerDoesNotExistException;
 import org.groomi.groomidevbackend.metadata.customers.exception_handlers.UnauthorizedGroomerAction_OWNERS;
+import org.groomi.groomidevbackend.notifications.NotificationService;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
@@ -32,6 +33,7 @@ public class CustomerService {
     private final BusinessGroupsRepository businessGroupsRepository;
     private final BusinessMembersRepository businessMembersRepository;
     private final CustomerRepository customerRepository;
+    private final NotificationService notificationService;
     private final JwtService jwtService;
 
     public CustomerService(
@@ -39,13 +41,14 @@ public class CustomerService {
             JwtService jwtService,
             UserDashboardRepository userDashboardRepository,
             BusinessGroupsRepository businessGroupsRepository,
-            BusinessMembersRepository businessMembersRepository
+            BusinessMembersRepository businessMembersRepository, NotificationService notificationService
     ) {
         this.customerRepository = customerRepository;
         this.jwtService = jwtService;
         this.userDashboardRepository = userDashboardRepository;
         this.businessGroupsRepository = businessGroupsRepository;
         this.businessMembersRepository = businessMembersRepository;
+        this.notificationService = notificationService;
     }
 
     public GetAllCustomersResponse getCustomerList(GetAllCustomersRequest request) {

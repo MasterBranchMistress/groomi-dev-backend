@@ -20,6 +20,9 @@ import org.groomi.groomidevbackend.dashboard.dto.update.UpdateUserResponse;
 import org.groomi.groomidevbackend.dashboard.exception_handlers.load_user_profile.AccountDoesNotExistException;
 import org.groomi.groomidevbackend.database.appointments.repository.AppointmentRepository;
 import org.groomi.groomidevbackend.database.business.repository.*;
+import org.groomi.groomidevbackend.notifications.NotificationService;
+import org.groomi.groomidevbackend.notifications.enums.NotificationType;
+import org.groomi.groomidevbackend.notifications.enums.ReferenceType;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -39,13 +42,18 @@ public class UserDashboardService {
     private final AppointmentRepository appointmentRepository;
     private final EmailService emailService;
     private final PasswordEncoder passwordEncoder;
+    private final NotificationService notificationService;
     private final JwtService jwtService;
 
     public UserDashboardService(
             UserDashboardRepository userDashboardRepository,
             BusinessMembersRepository businessMembersRepository,
             BusinessesRepository businessesRepository,
-            BusinessGroupsRepository businessGroupsRepository, AppointmentRepository appointmentRepository, EmailService emailService, PasswordEncoder passwordEncoder,
+            BusinessGroupsRepository businessGroupsRepository,
+            AppointmentRepository appointmentRepository,
+            EmailService emailService,
+            PasswordEncoder passwordEncoder,
+            NotificationService notificationService,
             JwtService jwtService
     ) {
         this.userDashboardRepository = userDashboardRepository;
@@ -55,6 +63,7 @@ public class UserDashboardService {
         this.appointmentRepository = appointmentRepository;
         this.emailService = emailService;
         this.passwordEncoder = passwordEncoder;
+        this.notificationService = notificationService;
         this.jwtService = jwtService;
     }
 
@@ -187,6 +196,7 @@ public class UserDashboardService {
                 "Successfully updated user"
         );
     }
+
     @Transactional
     public UpdateEmployeeResponse updateEmployee(UpdateEmployeeRequest request) {
         UUID groomerId = jwtService.extractUserId(request.getGroomerToken());
@@ -253,13 +263,21 @@ public class UserDashboardService {
                     "http://localhost:8080/auth/verify-new-account?token=" + token
             );
         }
+        notificationService.createNotification(
+                employeeData.getId(),
+                userMembership.getBusinessId(),
+                employeeData.getId(),
+                "Your Account has been Updated.",
+                "Your account has been updated by a manager at " + businessesRepository.findByIdAndBusinessGroupId(userMembership.getBusinessId(), userMembership.getBusinessGroupId()).orElseThrow().getName(),
+                NotificationType.BUSINESS_UPDATE,
+                ReferenceType.BUSINESS
+        );
         userDashboardRepository.save(employeeData);
         businessMembersRepository.save(userMembership);
         return new UpdateEmployeeResponse(
                 "Successfully updated employee"
         );
     }
-
 
 
     @Transactional
@@ -325,6 +343,17 @@ public class UserDashboardService {
                 savedUser.getFirstName(),
                 "http://localhost:8080/auth/verify-reset-password-token?token=" + token
         );
+        notificationService.createNotification(
+                savedUser.getId(),
+                newUserBusinessMembership.getBusinessId(),
+                savedUser.getId(),
+                "Welcome to " + business.getName() + "!",
+                "You've been added to " + business.getName() + " by your business manager." +
+                        " You're all set to get started!",
+                NotificationType.WELCOME,
+                ReferenceType.BUSINESS
+        );
+
         return new CreateUserResponse(
                 "Successfully created user."
         );
@@ -357,7 +386,7 @@ public class UserDashboardService {
                 )
                 .orElseThrow();
 
-        if(!groomerMembership.getBusinessGroupId().equals(targetMembership.getBusinessGroupId())){
+        if (!groomerMembership.getBusinessGroupId().equals(targetMembership.getBusinessGroupId())) {
             throw new RuntimeException("User does not belong to this business.");
         }
         // Prevent owner removal
@@ -370,16 +399,27 @@ public class UserDashboardService {
                 && targetMembership.getUserType() != UserType.EMPLOYEE) {
             throw new RuntimeException("Managers can only remove employees.");
         }
-        appointmentRepository.unassignGroomerFromAppointments( targetMembership.getId() );
+        notificationService.createNotification(
+                targetMembership.getUserId(),
+                targetMembership.getBusinessId(),
+                targetMembership.getId(),
+                "Business Access Updated.",
+                "Your membership with " + businessesRepository.findByIdAndBusinessGroupId(targetMembership.getBusinessId(), targetMembership.getBusinessGroupId()).orElseThrow().getName() +
+                        " has been removed by a business manager. You no longer have access to this business workspace.",
+                NotificationType.EMPLOYEE_REMOVED,
+                ReferenceType.BUSINESS
+        );
+        appointmentRepository.unassignGroomerFromAppointments(targetMembership.getId());
         // Remove business membership, not the actual user account
         businessMembersRepository.delete(targetMembership);
         return new DeleteUserResponse(
                 "Successfully removed user from business."
         );
     }
+
     public ChangeAppearanceResponse changeAppearance(ChangeAppearanceRequest request) {
         UUID groomerId = jwtService.extractUserId(request.getGroomerToken());
-        UserDashboard user =  userDashboardRepository.findById(groomerId).orElseThrow();
+        UserDashboard user = userDashboardRepository.findById(groomerId).orElseThrow();
         user.setThemePreference(request.getThemePreference());
         userDashboardRepository.save(user);
         return new ChangeAppearanceResponse("Successfully changed theme.");

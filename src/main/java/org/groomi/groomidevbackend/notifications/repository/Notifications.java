@@ -5,6 +5,7 @@ import lombok.Getter;
 import lombok.Setter;
 import org.groomi.groomidevbackend.dashboard.UserDashboard;
 import org.groomi.groomidevbackend.notifications.enums.NotificationType;
+import org.groomi.groomidevbackend.notifications.enums.ReferenceType;
 
 import java.time.LocalDateTime;
 import java.util.UUID;
@@ -37,8 +38,9 @@ public class Notifications {
     @Column(name = "reference_id")
     private UUID referenceId;
 
+    @Enumerated(EnumType.STRING)
     @Column(name = "reference_type")
-    private String referenceType;
+    private ReferenceType referenceType;
 
     @Column(name = "is_read", nullable = false)
     private boolean isRead = false;

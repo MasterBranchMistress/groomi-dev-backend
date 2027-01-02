@@ -1,6 +1,7 @@
 package org.groomi.groomidevbackend.auth;
 
 import jakarta.transaction.Transactional;
+import lombok.val;
 import org.groomi.groomidevbackend.auth.dto.change_password.ChangePasswordRequest;
 import org.groomi.groomidevbackend.auth.dto.change_password.ChangePasswordResponse;
 import org.groomi.groomidevbackend.auth.dto.change_password.LoggedInPasswordChangeRequest;
@@ -28,6 +29,10 @@ import org.groomi.groomidevbackend.database.appointments.repository.AppointmentR
 import org.groomi.groomidevbackend.database.business.repository.BusinessMembers;
 import org.groomi.groomidevbackend.database.business.repository.BusinessMembersRepository;
 import org.groomi.groomidevbackend.database.business.repository.UserType;
+import org.groomi.groomidevbackend.notifications.NotificationService;
+import org.groomi.groomidevbackend.notifications.dto.read.ReadNotificationsRequest;
+import org.groomi.groomidevbackend.notifications.enums.NotificationType;
+import org.groomi.groomidevbackend.notifications.enums.ReferenceType;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -42,23 +47,28 @@ public class AuthService {
     private final BusinessMembersRepository businessMembersRepository;
     private final AppointmentRepository appointmentRepository;
     private final PasswordEncoder passwordEncoder;
+    private final NotificationService notificationService;
     private final JwtService jwtService;
+
+
     public AuthService(
             UserDashboardRepository userDashboardRepository,
             BusinessMembersRepository businessMembersRepository,
             AppointmentRepository appointmentRepository,
-            PasswordEncoder passwordEncoder,
+            PasswordEncoder passwordEncoder, NotificationService notificationService,
             JwtService jwtService
     ) {
         this.userDashboardRepository = userDashboardRepository;
         this.businessMembersRepository = businessMembersRepository;
         this.appointmentRepository = appointmentRepository;
         this.passwordEncoder = passwordEncoder;
+        this.notificationService = notificationService;
         this.jwtService = jwtService;
     }
 
+    @Transactional
     public RegisterResponse register(RegisterRequest request, EmailService emailService) {
-        if(userDashboardRepository.existsByEmail(request.getEmail())){
+        if (userDashboardRepository.existsByEmail(request.getEmail())) {
             throw new AccountAlreadyExistsException(request.getEmail());
         }
         UserDashboard user = new UserDashboard(
@@ -74,34 +84,38 @@ public class AuthService {
         user.setPhoneNumber(request.getPhoneNumber());
         user.setCreatedAt(Instant.now());
         UserDashboard savedUser = userDashboardRepository.save(user);
-       String token =  jwtService.generateToken(savedUser, TokenType.VERIFY_ACCOUNT);
-       assert token != null;
-       emailService.sendRegisterNewAccountEmail(
-               savedUser.getEmail(),
-               savedUser.getFirstName(),
-               "http://localhost:8080/auth/verify-new-account?token="
-               +token);
+        String token = jwtService.generateToken(savedUser, TokenType.VERIFY_ACCOUNT);
+        assert token != null;
+
+        emailService.sendRegisterNewAccountEmail(
+//                savedUser.getEmail(),
+                "masterbranchmistress@gmail.com",
+                savedUser.getFirstName(),
+                "http://localhost:8080/auth/verify-new-account?token="
+                        + token);
+
+
         return new RegisterResponse(
                 savedUser.getId(),
                 request.getEmail()
         );
     }
 
-    public LoginResponse login(LoginRequest request){
+    public LoginResponse login(LoginRequest request) {
         UserDashboard user = userDashboardRepository
                 .findByEmail(request.getEmail())
                 .orElseThrow(() ->
                         new InvalidCredentialsException(request.getEmail(), request.getPassword())
                 );
-        boolean valid =  passwordEncoder.matches(request.getPassword(), user.getPasswordHash());
-        boolean verified =  user.getEmailVerified().equals(true);
+        boolean valid = passwordEncoder.matches(request.getPassword(), user.getPasswordHash());
+        boolean verified = user.getEmailVerified().equals(true);
         if (!valid) {
             throw new InvalidCredentialsException(request.getEmail(), request.getPassword());
         }
-        if(!verified){
+        if (!verified) {
             throw new UnverifiedAccountException(user.getEmailVerified());
         }
-        String token =  jwtService.generateToken(user, TokenType.SESSION_LOGGED_IN);
+        String token = jwtService.generateToken(user, TokenType.SESSION_LOGGED_IN);
 
         return new LoginResponse(
                 user.getId(),
@@ -111,10 +125,10 @@ public class AuthService {
         );
     }
 
-    public SendVerificationLinkResponse sendVerificationLinkToUsersEmail(SendVerificationLinkToUsersEmail request, EmailService emailService){
-        UserDashboard user =  userDashboardRepository.findByEmail(request.getEmail()).orElseThrow();
+    public SendVerificationLinkResponse sendVerificationLinkToUsersEmail(SendVerificationLinkToUsersEmail request, EmailService emailService) {
+        UserDashboard user = userDashboardRepository.findByEmail(request.getEmail()).orElseThrow();
         String token = jwtService.generateToken(user, TokenType.PASSWORD_RESET);
-        try{
+        try {
 
             assert token != null;
             emailService.sendPasswordResetEmail(
@@ -129,7 +143,7 @@ public class AuthService {
         return new SendVerificationLinkResponse("Password reset email sent: " + token);
     }
 
-    public LogoutResponse logout(LogoutRequest request){
+    public LogoutResponse logout(LogoutRequest request) {
         //TODO: invalidate token
         return new LogoutResponse("User Logged out");
     }
@@ -148,16 +162,16 @@ public class AuthService {
         new VerifyAccountResponse("Account verified successfully.", user.getEmailVerified());
     }
 
-    public ChangePasswordResponse changePassword(ChangePasswordRequest request){
-        var token =  request.getToken();
-        if(!jwtService.isTokenType(token, TokenType.PASSWORD_RESET)){
+    public ChangePasswordResponse changePassword(ChangePasswordRequest request) {
+        var token = request.getToken();
+        if (!jwtService.isTokenType(token, TokenType.PASSWORD_RESET)) {
             return new ChangePasswordResponse("Unable to reset password. Wrong Token Type.");
         }
-        UUID userId =  jwtService.extractUserId(token);
+        UUID userId = jwtService.extractUserId(token);
         UserDashboard user = userDashboardRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
 
-        var newPassword =  request.getNewPassword();
+        var newPassword = request.getNewPassword();
 
         var encodedPassword = passwordEncoder.encode(newPassword);
 
